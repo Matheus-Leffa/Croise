@@ -24,3 +24,18 @@ Documentação de requisitos e decisões do projeto.
 As instruções do Copilot orientam o comportamento, mas não garantem que todos os arquivos de documentação sejam carregados automaticamente em cada conversa. Para tarefas importantes, peça explicitamente ao Copilot que consulte os documentos pertinentes e confira se ele considerou as regras corretas.
 
 Atualize a documentação quando uma decisão aprovada mudar.
+
+## Desenvolvimento local — etapa 1
+
+1. Copie `.env.example` para `.env` e defina `DB_PASSWORD` com uma senha local.
+2. Inicie o PostgreSQL: `docker compose up -d postgres`.
+3. Configure `DB_USERNAME` e `DB_PASSWORD` no ambiente do processo que iniciar o backend. Por padrão, o backend usa `jdbc:postgresql://localhost:5432/croise`; substitua `DB_URL` se alterar a porta ou o banco.
+4. No PowerShell, inicie o backend com:
+
+   ```powershell
+   $env:DB_USERNAME = "croise_app"
+   $env:DB_PASSWORD = "a-mesma-senha-definida-no-.env"
+   .\croise-backend\mvnw.cmd -f .\croise-backend\pom.xml spring-boot:run
+   ```
+
+O Compose desta etapa inicia apenas o PostgreSQL; os serviços Angular e Spring Boot serão adicionados nas etapas correspondentes. O Flyway aplica as migrações versionadas. O Hibernate está configurado para validar os mapeamentos quando as entidades forem adicionadas, sem atualizar o schema automaticamente.
