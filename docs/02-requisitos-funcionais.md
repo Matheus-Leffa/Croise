@@ -3,25 +3,30 @@
 ## 2.1 Catálogo público
 
 A página inicial apresenta:
+
 1. Cabeçalho.
 2. Navegação/filtros por categoria.
-3. Faixa horizontal com mensagem em movimento.
+3. Faixa horizontal com mensagem em movimento contínuo, controle acessível de pausa e apresentação estática para quem prefere movimento reduzido.
 4. Carrossel com duas ou três imagens de destaque.
 5. Grade de produtos.
 6. Rodapé com informações sobre a marca e contato.
 
 ### Cabeçalho
+
 - Campo de pesquisa à esquerda.
 - Marca CROISÉ centralizada.
 - Acesso administrativo à direita.
 
 ### Categorias
+
 Exibir categorias cadastradas pela administradora, por exemplo Tops, Saias e Vestidos. Os filtros são toggles: clicar ativa; clicar novamente desativa. Mais de uma categoria pode ficar selecionada ao mesmo tempo.
 
 Quando várias categorias forem selecionadas, retornar produtos pertencentes a qualquer uma delas (OR).
 
 ### Cards de produto
+
 Cada card deve conter exclusivamente:
+
 - Fotografia principal.
 - Nome da peça.
 - Preço de referência.
@@ -32,7 +37,9 @@ Não exibir descrição, galeria ou outras informações adicionais no card. A a
 Priorizar quatro a cinco cards por linha em notebooks quando a largura permitir, sem sacrificar responsividade.
 
 ### Modal de detalhes
+
 Apresentar:
+
 - Galeria com três fotografias.
 - Nome da peça.
 - Descrição.
@@ -47,17 +54,20 @@ O modal deve ter botão de fechar, fechar com Escape, comportamento adequado de 
 Não criar página individual para cada produto nesta primeira versão.
 
 ### Rodapé
+
 Incluir seções “Sobre” e “Entre em contato”. A integração com WhatsApp e o conteúdo definitivo de contato serão definidos no final do projeto.
 
 ## 2.2 Painel administrativo
 
 Rotas sugeridas:
+
 - `/admin/login`: login.
 - `/admin`: painel.
 - `/admin/produtos`: gerenciamento de produtos.
 - `/admin/categorias`: gerenciamento de categorias.
 
 O painel deve permitir:
+
 - Cadastrar produtos.
 - Enviar exatamente três fotografias JPEG por produto, por seleção de arquivos ou arrastar e soltar, com limite de 200.000 bytes por imagem.
 - Editar nome, descrição, preço, categoria e estado de publicação.

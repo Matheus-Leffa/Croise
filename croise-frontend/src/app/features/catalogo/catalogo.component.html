@@ -24,11 +24,49 @@
       <small>by Gabi</small>
     </a>
 
-    <a class="admin-link" routerLink="/admin/login">
-      Área administrativa
-    </a>
+    <a class="admin-link" routerLink="/admin/login"> Área administrativa </a>
   </div>
 </header>
+
+<section class="announcement" aria-label="Avisos do catálogo">
+  <p class="sr-only">
+    Crochê artesanal com afeto. Cada ponto conta uma história. Peças feitas sob encomenda. Valorize
+    o feito à mão.
+  </p>
+  <div class="announcement-viewport">
+    <div class="announcement-track" [class.paused]="marqueePausada()" aria-hidden="true">
+      <div class="announcement-group">
+        <span>Crochê artesanal com afeto</span>
+        <span class="announcement-separator">✦</span>
+        <span>Cada ponto conta uma história</span>
+        <span class="announcement-separator">✦</span>
+        <span>Peças feitas sob encomenda</span>
+        <span class="announcement-separator">✦</span>
+        <span>Valorize o feito à mão</span>
+        <span class="announcement-separator">✦</span>
+      </div>
+      <div class="announcement-group">
+        <span>Crochê artesanal com afeto</span>
+        <span class="announcement-separator">✦</span>
+        <span>Cada ponto conta uma história</span>
+        <span class="announcement-separator">✦</span>
+        <span>Peças feitas sob encomenda</span>
+        <span class="announcement-separator">✦</span>
+        <span>Valorize o feito à mão</span>
+        <span class="announcement-separator">✦</span>
+      </div>
+    </div>
+  </div>
+  <button
+    class="announcement-toggle"
+    type="button"
+    [attr.aria-label]="marqueePausada() ? 'Retomar faixa de avisos' : 'Pausar faixa de avisos'"
+    [attr.aria-pressed]="marqueePausada()"
+    (click)="alternarMarquee()"
+  >
+    {{ marqueePausada() ? 'Retomar' : 'Pausar' }}
+  </button>
+</section>
 
 <main>
   <section class="hero" aria-labelledby="hero-title">
@@ -78,14 +116,6 @@
       </div>
     }
   </section>
-
-  <div class="announcement" role="note">
-    <span>Peças feitas sob encomenda</span>
-    <span aria-hidden="true">✦</span>
-    <span>Trabalho artesanal, ponto a ponto</span>
-    <span aria-hidden="true">✦</span>
-    <span>Valorize o feito à mão</span>
-  </div>
 
   <section id="colecao" class="catalog-section" aria-labelledby="catalog-title">
     <div class="section-heading">

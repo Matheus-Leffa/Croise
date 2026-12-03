@@ -326,21 +326,70 @@ main {
 }
 
 .announcement {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 3vw, 44px);
+  gap: 12px;
   min-height: 54px;
-  padding: 12px 18px;
-  color: var(--cor-oliva);
-  background: var(--cor-creme);
+  padding: 8px clamp(16px, 5vw, 72px);
+  color: var(--cor-creme);
+  background: var(--cor-oliva);
   font-size: 0.78rem;
   letter-spacing: 0.08em;
-  text-align: center;
 }
 
-.announcement span[aria-hidden='true'] {
-  color: #b47778;
+.announcement-viewport {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.announcement-track {
+  display: flex;
+  width: max-content;
+  animation: announcement-scroll 36s linear infinite;
+}
+
+.announcement-track.paused {
+  animation-play-state: paused;
+}
+
+.announcement-group {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-around;
+  gap: clamp(14px, 3vw, 44px);
+  min-width: 100vw;
+  padding-inline-end: clamp(14px, 3vw, 44px);
+  white-space: nowrap;
+}
+
+.announcement-separator {
+  color: var(--cor-creme);
+  opacity: 0.7;
+}
+
+.announcement-toggle {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--cor-creme);
+  color: var(--cor-creme);
+  background: transparent;
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.announcement-toggle:focus-visible {
+  outline: 2px solid var(--cor-creme);
+  outline-offset: 3px;
+}
+
+@keyframes announcement-scroll {
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 .catalog-section {
@@ -778,9 +827,21 @@ main {
   }
 
   .announcement {
-    flex-wrap: wrap;
-    gap: 8px 14px;
+    gap: 8px;
+    padding-inline: 12px;
     font-size: 0.7rem;
+  }
+
+  .announcement-group {
+    min-width: 100vw;
+    gap: 12px;
+    padding-inline-end: 12px;
+  }
+
+  .announcement-toggle {
+    min-height: 34px;
+    padding-inline: 8px;
+    font-size: 0.66rem;
   }
 
   .catalog-section {
@@ -863,5 +924,26 @@ main {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  .announcement-track {
+    width: 100%;
+    animation: none;
+    transform: none;
+  }
+
+  .announcement-group {
+    width: 100%;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    min-width: 0;
+    padding-inline-end: 0;
+    white-space: normal;
+  }
+
+  .announcement-group + .announcement-group,
+  .announcement-toggle {
+    display: none;
   }
 }

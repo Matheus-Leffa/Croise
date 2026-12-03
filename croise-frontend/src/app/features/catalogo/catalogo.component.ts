@@ -15,10 +15,7 @@ import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 
 import { CatalogoApiService } from './catalogo-api.service';
 import { CategoriaResponse } from '../categorias/models/categoria.model';
-import {
-  ProdutoDetalheResponse,
-  ProdutoResumoResponse,
-} from './models/catalogo.model';
+import { ProdutoDetalheResponse, ProdutoResumoResponse } from './models/catalogo.model';
 
 @Component({
   selector: 'app-catalogo',
@@ -47,6 +44,7 @@ export class CatalogoComponent implements OnInit {
   readonly detalhe = signal<ProdutoDetalheResponse | null>(null);
   readonly imagemSelecionada = signal(0);
   readonly destaqueSelecionado = signal(0);
+  readonly marqueePausada = signal(false);
   readonly produtosDestaque = computed(() => this.produtos().slice(0, 3));
 
   private elementoComFocoAnterior: HTMLButtonElement | null = null;
@@ -138,6 +136,10 @@ export class CatalogoComponent implements OnInit {
     if (quantidade > 1) {
       this.destaqueSelecionado.update((indice) => (indice - 1 + quantidade) % quantidade);
     }
+  }
+
+  alternarMarquee(): void {
+    this.marqueePausada.update((pausada) => !pausada);
   }
 
   produtoDestaqueAtual(): ProdutoResumoResponse | null {
