@@ -27,15 +27,25 @@ Atualize a documentação quando uma decisão aprovada mudar.
 
 ## Desenvolvimento local — etapa 1
 
-1. Copie `.env.example` para `.env` e defina `DB_PASSWORD` com uma senha local.
+1. Copie `.env.example` para `.env` e defina as credenciais do PostgreSQL e `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_INITIAL_PASSWORD`. Não versione nem compartilhe o `.env`.
 2. Inicie o PostgreSQL: `docker compose up -d postgres`.
-3. Configure `DB_USERNAME` e `DB_PASSWORD` no ambiente do processo que iniciar o backend. Por padrão, o backend usa `jdbc:postgresql://localhost:5432/croise`; substitua `DB_URL` se alterar a porta ou o banco.
-4. No PowerShell, inicie o backend com:
+3. Na raiz do projeto, inicie o backend no PowerShell:
 
    ```powershell
-   $env:DB_USERNAME = "croise_app"
-   $env:DB_PASSWORD = "a-mesma-senha-definida-no-.env"
    .\croise-backend\mvnw.cmd -f .\croise-backend\pom.xml spring-boot:run
    ```
 
-O Compose desta etapa inicia apenas o PostgreSQL; os serviços Angular e Spring Boot serão adicionados nas etapas correspondentes. O Flyway aplica as migrações versionadas. O Hibernate está configurado para validar os mapeamentos quando as entidades forem adicionadas, sem atualizar o schema automaticamente.
+O Compose desta etapa inicia apenas o PostgreSQL; os serviços Angular e Spring Boot serão adicionados nas etapas correspondentes. Ao executar pelo Maven, o Spring Boot usa a pasta do módulo como diretório de trabalho e importa o `.env` da raiz via `../.env`; variáveis de ambiente do processo têm precedência. O Flyway aplica as migrações versionadas. O Hibernate valida os mapeamentos sem atualizar o schema automaticamente.
+
+## Autenticação administrativa — etapa 2
+
+O bootstrap cria uma única administradora se ainda não houver nenhuma. A senha inicial vem de `ADMIN_INITIAL_PASSWORD` e é armazenada com BCrypt. Não há endpoint público de cadastro. Se o banco ainda não tiver uma administradora, preencha `ADMIN_NAME`, `ADMIN_EMAIL` válido e `ADMIN_INITIAL_PASSWORD` no `.env`; a aplicação exige esses valores apenas para o primeiro cadastro.
+
+Endpoints iniciais:
+
+- `GET /api/auth/csrf`: cria/retorna um token CSRF para uso em operações de escrita.
+- `POST /api/auth/login`: recebe `{"email":"...","senha":"..."}` e exige o token CSRF.
+- `GET /api/auth/me`: retorna a sessão autenticada.
+- `POST /api/auth/logout`: encerra a sessão e exige o token CSRF.
+
+O token CSRF é mantido pelo cliente em memória e deve ser enviado no header indicado pela resposta de `/api/auth/csrf`. Solicite um novo token após login e logout. O cookie de sessão é HttpOnly e o navegador o envia automaticamente; chamadas cross-origin precisam incluir credenciais (`withCredentials` no Angular). CORS permite essas credenciais somente para origens explicitamente configuradas, enquanto o token CSRF protege as operações de escrita contra requisições forjadas de outros sites. Para desenvolvimento, CORS permite `http://localhost:4200`, `SameSite=Lax` e `Secure=false`; configure `CORS_ALLOWED_ORIGINS` com origens explícitas e use `SESSION_COOKIE_SECURE=true` em produção. Se frontend e backend forem cross-site, definir `SESSION_COOKIE_SAME_SITE=none` junto com `SESSION_COOKIE_SECURE=true`. Os domínios finais ainda precisam ser considerados na configuração de produção.
