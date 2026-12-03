@@ -1,4 +1,4 @@
-package br.com.croise.administradora;
+package br.com.croise.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,6 +8,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.croise.config.AdministradoraInicialProperties;
+import br.com.croise.entity.Administradora;
+import br.com.croise.repository.AdministradoraRepository;
 import jakarta.validation.Validator;
 
 @Component

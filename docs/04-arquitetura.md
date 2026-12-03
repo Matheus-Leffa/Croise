@@ -14,16 +14,15 @@ Módulos de negócio:
 - Administrador.
 - Autenticação.
 
-Organizar responsabilidades em camadas:
-- Entity.
-- Repository.
-- Service.
-- Controller.
-- DTO.
+Organizar as classes do backend em pacotes por camada:
+- `entity`: entidades JPA.
+- `repository`: interfaces de persistência.
+- `service`: regras de negócio e casos de uso.
+- `controller`: endpoints HTTP.
+- `dto`: modelos de entrada e saída da API.
+- `config`: configurações da aplicação e segurança.
 
-Manter configurações transversais em pacotes como `config` e `seguranca`.
-
-Utilizar DTOs para entrada e saída da API. Não expor entidades JPA diretamente. Aplicar validações no backend e regras de negócio na camada de serviço.
+Os módulos de negócio continuam sendo Produto, Categoria, Administrador e Autenticação, mas suas classes ficam distribuídas nas camadas correspondentes. Utilizar DTOs para entrada e saída da API; não expor entidades JPA diretamente. Aplicar validações no backend e regras de negócio na camada de serviço.
 
 Utilizar Flyway para versionar alterações de schema. Não permitir atualização automática do schema em produção pelo Hibernate.
 

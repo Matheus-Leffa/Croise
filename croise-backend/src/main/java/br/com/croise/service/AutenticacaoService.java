@@ -1,7 +1,5 @@
-package br.com.croise.autenticacao;
+package br.com.croise.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -9,31 +7,26 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
-import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.stereotype.Service;
 
-import br.com.croise.administradora.Administradora;
-import br.com.croise.administradora.AdministradoraRepository;
+import br.com.croise.dto.LoginRequest;
+import br.com.croise.dto.SessaoAdministradoraResponse;
+import br.com.croise.entity.Administradora;
+import br.com.croise.repository.AdministradoraRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 
-@RestController
-@RequestMapping("/api/auth")
-public class AutenticacaoController {
+@Service
+public class AutenticacaoService {
 
 	private final AuthenticationManager authenticationManager;
 	private final AdministradoraRepository administradoraRepository;
 	private final SecurityContextRepository securityContextRepository;
 	private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
 
-	public AutenticacaoController(
+	public AutenticacaoService(
 			AuthenticationManager authenticationManager,
 			AdministradoraRepository administradoraRepository,
 			SecurityContextRepository securityContextRepository,
@@ -44,14 +37,8 @@ public class AutenticacaoController {
 		this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
 	}
 
-	@GetMapping("/csrf")
-	public CsrfTokenResponse csrf(CsrfToken csrfToken) {
-		return new CsrfTokenResponse(csrfToken.getHeaderName(), csrfToken.getToken());
-	}
-
-	@PostMapping("/login")
-	public ResponseEntity<SessaoAdministradoraResponse> login(
-			@Valid @RequestBody LoginRequest loginRequest,
+	public SessaoAdministradoraResponse autenticar(
+			LoginRequest loginRequest,
 			HttpServletRequest request,
 			HttpServletResponse response) {
 		Authentication authentication;
@@ -60,7 +47,7 @@ public class AutenticacaoController {
 					new UsernamePasswordAuthenticationToken(loginRequest.email(), loginRequest.senha()));
 		} catch (AuthenticationException exception) {
 			SecurityContextHolder.clearContext();
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+			throw exception;
 		}
 
 		sessionAuthenticationStrategy.onAuthentication(authentication, request, response);
@@ -69,10 +56,9 @@ public class AutenticacaoController {
 		SecurityContextHolder.setContext(context);
 		securityContextRepository.saveContext(context, request, response);
 
-		return ResponseEntity.ok(respostaDaSessao(authentication));
+		return respostaDaSessao(authentication);
 	}
 
-	@GetMapping("/me")
 	public SessaoAdministradoraResponse sessaoAtual(Authentication authentication) {
 		return respostaDaSessao(authentication);
 	}

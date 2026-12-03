@@ -1,4 +1,4 @@
-package br.com.croise.administradora;
+package br.com.croise.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

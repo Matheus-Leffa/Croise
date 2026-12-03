@@ -1,4 +1,4 @@
-package br.com.croise.seguranca;
+package br.com.croise.config;
 
 import java.util.Arrays;
 import java.util.List;
@@ -32,8 +32,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import br.com.croise.administradora.AdministradoraInicialProperties;
-import br.com.croise.administradora.AdministradoraRepository;
+import br.com.croise.repository.AdministradoraRepository;
 
 @Configuration
 @EnableWebSecurity

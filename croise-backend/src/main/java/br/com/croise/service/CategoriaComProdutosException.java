@@ -1,4 +1,4 @@
-package br.com.croise.categoria;
+package br.com.croise.service;
 
 public class CategoriaComProdutosException extends RuntimeException {
 

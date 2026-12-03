@@ -1,4 +1,4 @@
-package br.com.croise.categoria;
+package br.com.croise.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

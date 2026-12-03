@@ -1,4 +1,4 @@
-package br.com.croise.categoria;
+package br.com.croise.controller;
 
 import java.net.URI;
 import java.util.List;
@@ -15,6 +15,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.croise.dto.CategoriaErroResponse;
+import br.com.croise.dto.CategoriaRequest;
+import br.com.croise.dto.CategoriaResponse;
+import br.com.croise.service.CategoriaComProdutosException;
+import br.com.croise.service.CategoriaService;
 import jakarta.validation.Valid;
 
 @RestController

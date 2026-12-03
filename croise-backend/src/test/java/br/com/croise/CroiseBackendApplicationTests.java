@@ -29,10 +29,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 
 import tools.jackson.databind.ObjectMapper;
 
-import br.com.croise.administradora.Administradora;
-import br.com.croise.administradora.AdministradoraRepository;
-import br.com.croise.administradora.InicializacaoAdministradora;
-import br.com.croise.autenticacao.CsrfTokenResponse;
+import br.com.croise.dto.CsrfTokenResponse;
+import br.com.croise.entity.Administradora;
+import br.com.croise.repository.AdministradoraRepository;
+import br.com.croise.service.InicializacaoAdministradora;
 
 @SpringBootTest(properties = {
 		"croise.administradora.nome=Administradora de teste",

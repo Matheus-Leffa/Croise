@@ -1,4 +1,4 @@
-package br.com.croise.autenticacao;
+package br.com.croise.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

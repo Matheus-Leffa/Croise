@@ -1,4 +1,4 @@
-package br.com.croise.categoria;
+package br.com.croise.service;
 
 import java.util.List;
 
@@ -8,6 +8,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import br.com.croise.dto.CategoriaRequest;
+import br.com.croise.dto.CategoriaResponse;
+import br.com.croise.entity.Categoria;
+import br.com.croise.repository.CategoriaRepository;
 
 @Service
 public class CategoriaService {
@@ -23,21 +28,21 @@ public class CategoriaService {
 	@Transactional(readOnly = true)
 	public List<CategoriaResponse> listar() {
 		return categoriaRepository.findAllByOrderByNomeAsc().stream()
-				.map(CategoriaResponse::from)
+				.map(this::resposta)
 				.toList();
 	}
 
 	@Transactional
 	public CategoriaResponse criar(CategoriaRequest request) {
 		Categoria categoria = new Categoria(request.nome().trim(), request.descricao());
-		return CategoriaResponse.from(categoriaRepository.save(categoria));
+		return resposta(categoriaRepository.save(categoria));
 	}
 
 	@Transactional
 	public CategoriaResponse atualizar(Long id, CategoriaRequest request) {
 		Categoria categoria = buscarPorId(id);
 		categoria.atualizar(request.nome().trim(), request.descricao());
-		return CategoriaResponse.from(categoriaRepository.save(categoria));
+		return resposta(categoriaRepository.save(categoria));
 	}
 
 	@Transactional
@@ -62,5 +67,9 @@ public class CategoriaService {
 	private Categoria buscarPorId(Long id) {
 		return categoriaRepository.findById(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Categoria não encontrada."));
+	}
+
+	private CategoriaResponse resposta(Categoria categoria) {
+		return new CategoriaResponse(categoria.getId(), categoria.getNome(), categoria.getDescricao());
 	}
 }

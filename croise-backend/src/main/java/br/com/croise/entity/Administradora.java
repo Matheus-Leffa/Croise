@@ -1,4 +1,4 @@
-package br.com.croise.administradora;
+package br.com.croise.entity;
 
 import java.time.OffsetDateTime;
 
