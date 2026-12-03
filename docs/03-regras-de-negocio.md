@@ -42,9 +42,9 @@ Não excluir produtos automaticamente nem deixar referências inválidas. Aplica
 A pesquisa por nome e os filtros de categoria devem poder ser combinados.
 
 Exemplo:
-`/?busca=croche&categorias=tops,vestidos`
+`/?busca=croche&categorias=1,2`
 
-A seleção de várias categorias usa lógica OR: um produto é retornado se pertencer a qualquer categoria selecionada. A pesquisa textual combinada com categorias deve restringir o conjunto de resultados.
+A seleção de várias categorias usa IDs numéricos separados por vírgula e lógica OR: um produto é retornado se pertencer a qualquer categoria selecionada. A pesquisa textual combinada com categorias deve restringir o conjunto de resultados.
 
 Atualizar os query parameters ao alterar pesquisa/filtros. Preservar estado ao recarregar a página, permitir compartilhar a URL e respeitar o histórico de navegação.
 

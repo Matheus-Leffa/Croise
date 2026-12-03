@@ -57,3 +57,11 @@ O token CSRF é mantido pelo cliente em memória e deve ser enviado no header in
 - `DELETE /api/admin/categorias/{id}` exclui somente categorias sem produtos associados. Se houver vínculos, retorna `409 Conflict` e não altera produtos.
 
 As operações administrativas exigem a sessão autenticada e o token CSRF. A chave estrangeira `ON DELETE RESTRICT` continua sendo a proteção final de integridade no PostgreSQL.
+
+## Produtos — etapa 4
+
+- `GET /api/produtos?busca=croche&categorias=1,2` lista somente produtos publicados; a pesquisa por nome e os IDs de categoria são combinados, e múltiplas categorias usam lógica OR.
+- `GET /api/produtos/{id}` retorna os detalhes somente quando o produto está publicado.
+- A administradora autenticada pode listar e consultar produtos em `/api/admin/produtos`, criar com `POST` e editar com `PUT /api/admin/produtos/{id}`. O campo `publicado` permite publicar ou despublicar; todas as operações administrativas exigem CSRF.
+- Cada criação e edição recebe exatamente três URLs HTTPS de imagens, na ordem da galeria. A aplicação persiste URLs e metadados; não envia arquivos para um serviço externo nesta etapa.
+- Upload, substituição de arquivos no provedor, retentativas de exclusão externa e exclusão permanente do produto ficam adiados até a escolha do serviço de imagens e definição de uma estratégia resiliente.

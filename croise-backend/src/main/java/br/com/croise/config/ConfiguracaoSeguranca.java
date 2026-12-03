@@ -116,6 +116,7 @@ public class ConfiguracaoSeguranca {
 						.requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/categorias").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/produtos", "/api/produtos/**").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				.formLogin(AbstractHttpConfigurer::disable)
