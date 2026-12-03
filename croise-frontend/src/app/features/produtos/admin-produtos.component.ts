@@ -1,0 +1,236 @@
+import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+
+import { CategoriaResponse } from '../categorias/models/categoria.model';
+import { CategoriasAdminApiService } from '../categorias/categorias-admin-api.service';
+import { ProdutoAdminResponse, ProdutoCadastroRequest } from './models/produto-admin.model';
+import { ProdutosAdminApiService } from './produtos-admin-api.service';
+
+const TAMANHO_MAXIMO_IMAGEM = 100_000;
+
+@Component({
+  selector: 'app-admin-produtos',
+  imports: [CurrencyPipe, FormsModule],
+  templateUrl: './admin-produtos.component.html',
+  styleUrl: './admin-produtos.component.css',
+})
+export class AdminProdutosComponent implements OnInit {
+  private readonly categoriasApi = inject(CategoriasAdminApiService);
+  private readonly produtosApi = inject(ProdutosAdminApiService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly categorias = signal<CategoriaResponse[]>([]);
+  readonly produtos = signal<ProdutoAdminResponse[]>([]);
+  readonly nome = signal('');
+  readonly descricao = signal('');
+  readonly preco = signal<number | null>(null);
+  readonly categoriaId = signal<number | null>(null);
+  readonly publicado = signal<boolean | null>(null);
+  readonly imagens = signal<Array<File | null>>([null, null, null]);
+  readonly errosImagem = signal<Array<string | null>>([null, null, null]);
+  readonly arrastandoIndice = signal<number | null>(null);
+  readonly carregandoCategorias = signal(true);
+  readonly carregandoProdutos = signal(true);
+  readonly salvando = signal(false);
+  readonly erro = signal<string | null>(null);
+  readonly erroCategorias = signal<string | null>(null);
+  readonly erroProdutos = signal<string | null>(null);
+  readonly sucesso = signal<string | null>(null);
+  readonly vagasImagem = [
+    { indice: 0, rotulo: 'Foto principal' },
+    { indice: 1, rotulo: 'Segunda foto' },
+    { indice: 2, rotulo: 'Terceira foto' },
+  ];
+
+  ngOnInit(): void {
+    this.carregarCategorias();
+    this.carregarProdutos();
+  }
+
+  selecionarArquivo(indice: number, evento: Event): void {
+    const entrada = evento.currentTarget;
+    if (!(entrada instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const arquivo = entrada.files?.[0];
+    entrada.value = '';
+    if (arquivo) {
+      this.definirImagem(indice, arquivo);
+    }
+  }
+
+  iniciarArrasto(evento: DragEvent, indice: number): void {
+    evento.preventDefault();
+    this.arrastandoIndice.set(indice);
+  }
+
+  encerrarArrasto(evento: DragEvent): void {
+    evento.preventDefault();
+    this.arrastandoIndice.set(null);
+  }
+
+  soltarArquivo(evento: DragEvent, indice: number): void {
+    evento.preventDefault();
+    this.arrastandoIndice.set(null);
+    const arquivos = evento.dataTransfer?.files;
+    if (!arquivos || arquivos.length !== 1) {
+      this.definirErroImagem(indice, 'Arraste uma imagem por vez para esta posição.');
+      return;
+    }
+    const arquivo = arquivos.item(0);
+    if (arquivo) {
+      this.definirImagem(indice, arquivo);
+    }
+  }
+
+  salvar(): void {
+    if (this.salvando()) {
+      return;
+    }
+
+    const nome = this.nome().trim();
+    const descricao = this.descricao().trim();
+    const preco = this.preco();
+    const categoriaId = this.categoriaId();
+    const publicado = this.publicado();
+    const imagens = this.imagens();
+
+    if (
+      !nome ||
+      !descricao ||
+      preco === null ||
+      !Number.isFinite(preco) ||
+      categoriaId === null ||
+      publicado === null
+    ) {
+      this.erro.set('Preencha todos os dados do produto.');
+      return;
+    }
+    if (imagens.some((imagem) => imagem === null) || this.errosImagem().some(Boolean)) {
+      this.erro.set('Selecione três imagens JPEG válidas antes de salvar.');
+      return;
+    }
+
+    const dados: ProdutoCadastroRequest = { nome, descricao, preco, categoriaId, publicado };
+    const arquivos = imagens.filter((imagem): imagem is File => imagem !== null);
+    this.erro.set(null);
+    this.sucesso.set(null);
+    this.salvando.set(true);
+
+    this.produtosApi
+      .criarComImagens(dados, arquivos)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (produto) => {
+          this.produtos.update((atuais) => [produto, ...atuais]);
+          this.sucesso.set('Produto cadastrado com sucesso.');
+          this.limparFormulario();
+        },
+        error: (erro: unknown) => {
+          this.salvando.set(false);
+          this.erro.set(this.mensagemErro(erro));
+        },
+        complete: () => this.salvando.set(false),
+      });
+  }
+
+  private definirImagem(indice: number, arquivo: File): void {
+    if (!Number.isInteger(indice) || indice < 0 || indice >= this.vagasImagem.length) {
+      return;
+    }
+    if (!this.ehJpeg(arquivo)) {
+      this.definirErroImagem(indice, 'O arquivo precisa ser uma imagem JPEG.');
+      return;
+    }
+    if (arquivo.size > TAMANHO_MAXIMO_IMAGEM) {
+      this.definirErroImagem(indice, 'Cada imagem pode ter no máximo 100.000 bytes.');
+      return;
+    }
+
+    this.atualizarImagem(indice, arquivo, null);
+    this.erro.set(null);
+  }
+
+  private ehJpeg(arquivo: File): boolean {
+    return arquivo.type.toLowerCase() === 'image/jpeg' || /\.jpe?g$/i.test(arquivo.name);
+  }
+
+  private definirErroImagem(indice: number, mensagem: string): void {
+    this.atualizarImagem(indice, this.imagens()[indice], mensagem);
+    this.erro.set(null);
+  }
+
+  private atualizarImagem(indice: number, arquivo: File | null, erro: string | null): void {
+    this.imagens.update((atuais) => atuais.map((imagem, posicao) => (posicao === indice ? arquivo : imagem)));
+    this.errosImagem.update((atuais) => atuais.map((atual, posicao) => (posicao === indice ? erro : atual)));
+  }
+
+  private carregarCategorias(): void {
+    this.categoriasApi
+      .listar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (categorias) => this.categorias.set(categorias),
+        error: (erro: unknown) => {
+          this.erroCategorias.set(this.mensagemErro(erro));
+          this.carregandoCategorias.set(false);
+        },
+        complete: () => this.carregandoCategorias.set(false),
+      });
+  }
+
+  private carregarProdutos(): void {
+    this.produtosApi
+      .listar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (produtos) => this.produtos.set(produtos),
+        error: (erro: unknown) => {
+          this.erroProdutos.set(this.mensagemErro(erro));
+          this.carregandoProdutos.set(false);
+        },
+        complete: () => this.carregandoProdutos.set(false),
+      });
+  }
+
+  private limparFormulario(): void {
+    this.nome.set('');
+    this.descricao.set('');
+    this.preco.set(null);
+    this.categoriaId.set(null);
+    this.publicado.set(null);
+    this.imagens.set([null, null, null]);
+    this.errosImagem.set([null, null, null]);
+  }
+
+  private mensagemErro(erro: unknown): string {
+    if (erro instanceof HttpErrorResponse) {
+      if (erro.status === 400) {
+        return 'Revise os dados: são necessárias três imagens JPEG de até 100.000 bytes cada.';
+      }
+      if (erro.status === 401) {
+        return 'Sua sessão expirou. Entre novamente para continuar.';
+      }
+      if (erro.status === 403) {
+        return 'A sessão não autorizou esta operação. Atualize a página e tente novamente.';
+      }
+      if (erro.status === 413) {
+        return 'O envio ultrapassou o limite permitido. Reduza o tamanho das imagens.';
+      }
+      if (erro.status === 502) {
+        return 'O serviço de imagens não concluiu o envio. Tente novamente.';
+      }
+      if (erro.status === 503) {
+        return 'O armazenamento de imagens ainda não está configurado no backend.';
+      }
+      if (erro.status === 0) {
+        return 'Não foi possível conectar ao servidor. Tente novamente.';
+      }
+    }
+    return 'Não foi possível concluir a operação. Tente novamente.';
+  }
+}

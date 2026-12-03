@@ -12,7 +12,7 @@ No modal de detalhes, apresentar:
 > Valor de referência. O preço pode variar conforme o tamanho e as características solicitadas.
 
 ## Imagens
-Cada produto terá três fotografias. O sistema deve permitir cadastrar e substituir as imagens. A ordem das imagens deve ser preservada para a galeria.
+Cada produto terá três fotografias JPEG, com até 100.000 bytes por arquivo no cadastro. O sistema deve permitir cadastrar e substituir as imagens. A ordem das imagens deve ser preservada para a galeria.
 
 ## Publicação
 Produtos publicados são visíveis no catálogo público. Produtos despublicados permanecem cadastrados, mas ficam invisíveis ao público. Do lado da administradora, um produto despublicado deve ter um efeito mais opaco que sinalize o estado atual do produto.

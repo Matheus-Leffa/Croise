@@ -59,6 +59,7 @@ Rotas sugeridas:
 
 O painel deve permitir:
 - Cadastrar produtos.
+- Enviar exatamente três fotografias JPEG por produto, por seleção de arquivos ou arrastar e soltar, com limite de 100.000 bytes por imagem.
 - Editar produtos.
 - Alterar nome, descrição, preço e categoria.
 - Enviar e substituir as três fotografias.

@@ -18,9 +18,9 @@ Não versionar `.env` com credenciais reais. Fornecer arquivo de exemplo sem seg
 ## Armazenamento de imagens
 Não armazenar arquivos de imagem no PostgreSQL nem no filesystem efêmero do container.
 
-Utilizar serviço externo de armazenamento. Avaliar Cloudinary e Cloudflare R2, considerando preços, limites, transformação/otimização e facilidade de integração.
+O provedor escolhido para esta etapa é o Cloudinary. O backend envia as imagens usando o SDK Java; credenciais são fornecidas somente por variáveis de ambiente (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET`) e nunca são expostas ao Angular.
 
-O banco armazena URLs e metadados. Cada produto terá três imagens.
+O banco armazena as URLs seguras e o `public_id` retornados pelo Cloudinary. Cada produto terá três imagens JPEG, com limite de 100.000 bytes por arquivo no cadastro. O identificador permite localizar os ativos em futuras substituições e exclusões.
 
 Implementar:
 - Validação de formatos permitidos.
@@ -31,6 +31,8 @@ Implementar:
 - Tratamento de falhas de upload.
 - Substituição e exclusão de arquivos antigos.
 - Estratégia resiliente para falhas na exclusão de arquivos externos.
+
+No fluxo de cadastro, se o envio de uma das imagens ou a transação do banco falhar, solicitar a remoção dos ativos já enviados e registrar falhas de compensação para permitir investigação. A exclusão permanente do produto, substituição de imagens e retentativas continuam pendentes de implementação.
 
 ## Hospedagem inicial
 Utilizar Render:

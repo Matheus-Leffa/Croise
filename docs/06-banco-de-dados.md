@@ -34,6 +34,7 @@ Avaliar entidade específica para organizar as três fotografias:
 - `id`
 - `produto_id`
 - `url`
+- `cloudinary_public_id` (opcional, para identificar o arquivo no provedor externo)
 - `ordem`
 
 Garantir que cada produto tenha exatamente três imagens cadastradas quando estiver disponível/publicado no catálogo. Definir como essa regra será validada no fluxo de cadastro e edição.

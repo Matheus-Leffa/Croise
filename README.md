@@ -63,8 +63,7 @@ As operações administrativas exigem a sessão autenticada e o token CSRF. A ch
 - `GET /api/produtos?busca=croche&categorias=1,2` lista somente produtos publicados; a pesquisa por nome e os IDs de categoria são combinados, e múltiplas categorias usam lógica OR.
 - `GET /api/produtos/{id}` retorna os detalhes somente quando o produto está publicado.
 - A administradora autenticada pode listar e consultar produtos em `/api/admin/produtos`, criar com `POST` e editar com `PUT /api/admin/produtos/{id}`. O campo `publicado` permite publicar ou despublicar; todas as operações administrativas exigem CSRF.
-- Cada criação e edição recebe exatamente três URLs HTTPS de imagens, na ordem da galeria. A aplicação persiste URLs e metadados; não envia arquivos para um serviço externo nesta etapa.
-- Upload, substituição de arquivos no provedor, retentativas de exclusão externa e exclusão permanente do produto ficam adiados até a escolha do serviço de imagens e definição de uma estratégia resiliente.
+- O contrato JSON inicial de criação e edição recebe exatamente três URLs HTTPS, na ordem da galeria. O upload multipart do formulário administrativo foi acrescentado na etapa 7.
 
 ## Frontend — etapa 5
 
@@ -82,6 +81,14 @@ O frontend abre em `http://localhost:4200` e aponta para `http://localhost:8080/
 
 O frontend inclui login administrativo em `/admin/login`, verificação de sessão em `/api/auth/me`, encerramento de sessão e proteção de navegação para as rotas administrativas. As chamadas enviam o cookie de sessão e obtêm/enviam o token CSRF em memória; credenciais e tokens não são persistidos no navegador.
 
-A rota `/admin/categorias` permite listar, criar, editar e excluir categorias. A exclusão exige confirmação e respeita a validação do backend: categorias associadas a produtos retornam conflito e permanecem cadastradas.
+A rota `/admin/categorias` permite listar, criar, editar e excluir categorias. A exclusão exige confirmação e respeita a validação do backend: categorias associadas a produtos retornam conflito e permanecem cadastradas. O cadastro de produtos e o envio de imagens foram acrescentados na etapa 7.
 
-O gerenciamento de produtos, upload de imagens e exclusão permanente continuam pendentes da escolha do provedor externo de imagens e da definição da estratégia de retentativa.
+## Cadastro de produtos — etapa 7
+
+O painel inclui `/admin/produtos` para cadastrar e consultar produtos. O formulário exige nome, descrição, preço, categoria, estado de publicação e três imagens JPEG (até 100.000 bytes cada), escolhidas em arquivos ou arrastadas para as posições da galeria.
+
+Para habilitar os uploads, preencha `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` no `.env` local ou nas variáveis do ambiente de hospedagem. Não envie nem registre essas credenciais no frontend ou no repositório. Sem as credenciais, o backend inicia normalmente, mas o upload responde `503`.
+
+O endpoint `POST /api/admin/produtos/com-imagens` recebe `dados` como JSON e três partes `imagens` em `multipart/form-data`. O backend valida novamente formato e tamanho, envia os arquivos ao Cloudinary e persiste a URL segura e o `public_id`; em caso de falha antes do commit, tenta remover os arquivos já enviados. O endpoint JSON existente `POST /api/admin/produtos`, que recebe URLs HTTPS, permanece disponível.
+
+A substituição de fotografias e a exclusão permanente do produto com retentativas de remoção no Cloudinary ainda não estão implementadas.

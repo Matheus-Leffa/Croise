@@ -21,6 +21,9 @@ public class ImagemProduto {
 	@Column(name = "url", nullable = false, columnDefinition = "text")
 	private String url;
 
+	@Column(name = "cloudinary_public_id", columnDefinition = "text")
+	private String cloudinaryPublicId;
+
 	@Column(name = "ordem", nullable = false)
 	private short ordem;
 
@@ -28,13 +31,19 @@ public class ImagemProduto {
 	}
 
 	public ImagemProduto(Long produtoId, String url, short ordem) {
+		this(produtoId, url, null, ordem);
+	}
+
+	public ImagemProduto(Long produtoId, String url, String cloudinaryPublicId, short ordem) {
 		this.produtoId = produtoId;
 		this.url = url;
+		this.cloudinaryPublicId = cloudinaryPublicId;
 		this.ordem = ordem;
 	}
 
 	public void atualizarUrl(String url) {
 		this.url = url;
+		this.cloudinaryPublicId = null;
 	}
 
 	public Long getProdutoId() {

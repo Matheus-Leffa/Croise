@@ -24,6 +24,13 @@ export const routes: Routes = [
             (modulo) => modulo.AdminCategoriasComponent,
           ),
       },
+      {
+        path: 'produtos',
+        loadComponent: () =>
+          import('./features/produtos/admin-produtos.component').then(
+            (modulo) => modulo.AdminProdutosComponent,
+          ),
+      },
     ],
   },
   {

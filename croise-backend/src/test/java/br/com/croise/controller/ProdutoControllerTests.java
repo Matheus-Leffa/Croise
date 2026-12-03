@@ -1,29 +1,44 @@
 package br.com.croise.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.ObjectMapper;
 
 import br.com.croise.dto.CsrfTokenResponse;
+import br.com.croise.dto.ProdutoCadastroRequest;
 import br.com.croise.dto.ProdutoRequest;
+import br.com.croise.service.ArmazenadorImagens;
+import br.com.croise.service.ImagemArmazenada;
 
 @SpringBootTest(properties = {
 		"croise.administradora.nome=Administradora de teste",
@@ -33,6 +48,7 @@ import br.com.croise.dto.ProdutoRequest;
 })
 @AutoConfigureMockMvc
 @Transactional
+@Import(ProdutoControllerTests.ArmazenadorImagensTesteConfig.class)
 class ProdutoControllerTests {
 
 	@Autowired
@@ -43,6 +59,14 @@ class ProdutoControllerTests {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private ArmazenadorImagensTeste armazenadorImagens;
+
+	@BeforeEach
+	void limparArmazenadorDeTeste() {
+		armazenadorImagens.limpar();
+	}
 
 	@Test
 	void publicSearchCombinesNameAndCategoryFiltersAndHidesUnpublishedProducts() throws Exception {
@@ -147,6 +171,116 @@ class ProdutoControllerTests {
 	}
 
 	@Test
+	void administratorCanCreateProductWithThreeJpegsAndPersistsCloudinaryIds() throws Exception {
+		Long categoriaId = criarCategoria("Tops");
+		SessaoCsrf sessao = obterCsrf();
+		ProdutoCadastroRequest dados = new ProdutoCadastroRequest(
+				"Blusa com fotos",
+				"Peça feita sob encomenda.",
+				new BigDecimal("39.90"),
+				categoriaId,
+				false);
+
+		MvcResult resultado = mockMvc.perform(multipart("/api/admin/produtos/com-imagens")
+				.file(new MockMultipartFile(
+						"dados", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(dados)))
+				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", jpeg(100_000)))
+				.file(new MockMultipartFile("imagens", "detalhe.jpg", "image/jpeg", jpeg(4)))
+				.file(new MockMultipartFile("imagens", "costas.jpg", "image/jpeg", jpeg(4)))
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.publicado").value(false))
+				.andExpect(jsonPath("$.imagens[0]").value("https://res.cloudinary.test/1.jpg"))
+				.andExpect(jsonPath("$.imagens.length()").value(3))
+				.andReturn();
+
+		long produtoId = objectMapper.readTree(resultado.getResponse().getContentAsString())
+				.get("id")
+				.longValue();
+		List<String> publicIds = jdbcTemplate.queryForList(
+				"SELECT cloudinary_public_id FROM imagem_produto WHERE produto_id = ? ORDER BY ordem",
+				String.class,
+				produtoId);
+		org.junit.jupiter.api.Assertions.assertEquals(List.of("teste-1", "teste-2", "teste-3"), publicIds);
+		org.junit.jupiter.api.Assertions.assertEquals(3, armazenadorImagens.quantidadeEnviada());
+	}
+
+	@Test
+	void uploadRejectsNonJpegAndFilesLargerThanOneHundredThousandBytes() throws Exception {
+		Long categoriaId = criarCategoria("Tops");
+		SessaoCsrf sessao = obterCsrf();
+		ProdutoCadastroRequest dados = new ProdutoCadastroRequest(
+				"Blusa",
+				"Descrição",
+				new BigDecimal("29.90"),
+				categoriaId,
+				false);
+
+		mockMvc.perform(multipart("/api/admin/produtos/com-imagens")
+				.file(new MockMultipartFile(
+						"dados", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(dados)))
+				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", jpeg(100_001)))
+				.file(new MockMultipartFile("imagens", "detalhe.jpg", "image/jpeg", jpeg(4)))
+				.file(new MockMultipartFile("imagens", "costas.jpg", "image/jpeg", jpeg(4)))
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN")))
+				.andExpect(status().isBadRequest());
+
+		mockMvc.perform(multipart("/api/admin/produtos/com-imagens")
+				.file(new MockMultipartFile(
+						"dados", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(dados)))
+				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", new byte[] { 1, 2, 3 }))
+				.file(new MockMultipartFile("imagens", "detalhe.jpg", "image/jpeg", jpeg(4)))
+				.file(new MockMultipartFile("imagens", "costas.jpg", "image/jpeg", jpeg(4)))
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN")))
+				.andExpect(status().isBadRequest());
+
+		org.junit.jupiter.api.Assertions.assertEquals(0, armazenadorImagens.quantidadeEnviada());
+	}
+
+	@Test
+	void multipartProductCreationRequiresAdministratorSession() throws Exception {
+		SessaoCsrf sessao = obterCsrf();
+		mockMvc.perform(multipart("/api/admin/produtos/com-imagens")
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token()))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void removesAlreadyUploadedImagesWhenALaterUploadFails() throws Exception {
+		Long categoriaId = criarCategoria("Tops");
+		SessaoCsrf sessao = obterCsrf();
+		ProdutoCadastroRequest dados = new ProdutoCadastroRequest(
+				"Blusa",
+				"Descrição",
+				new BigDecimal("29.90"),
+				categoriaId,
+				false);
+		armazenadorImagens.falharNaTentativa(2);
+
+		mockMvc.perform(multipart("/api/admin/produtos/com-imagens")
+				.file(new MockMultipartFile(
+						"dados", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(dados)))
+				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", jpeg(4)))
+				.file(new MockMultipartFile("imagens", "detalhe.jpg", "image/jpeg", jpeg(4)))
+				.file(new MockMultipartFile("imagens", "costas.jpg", "image/jpeg", jpeg(4)))
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN")))
+				.andExpect(status().isBadGateway());
+
+		TestTransaction.flagForRollback();
+		TestTransaction.end();
+		org.junit.jupiter.api.Assertions.assertEquals(1, armazenadorImagens.quantidadeExcluida());
+	}
+
+	@Test
 	void administrativeProductListRequiresAuthentication() throws Exception {
 		mockMvc.perform(get("/api/admin/produtos"))
 				.andExpect(status().isUnauthorized());
@@ -192,18 +326,20 @@ class ProdutoControllerTests {
 				List.of(baseUrl + "/1.jpg", baseUrl + "/2.jpg", baseUrl + "/3.jpg"));
 	}
 
+	private byte[] jpeg(int tamanho) {
+		byte[] conteudo = new byte[tamanho];
+		conteudo[0] = (byte) 0xFF;
+		conteudo[1] = (byte) 0xD8;
+		conteudo[2] = (byte) 0xFF;
+		return conteudo;
+	}
+
 	private SessaoAutenticada autenticarAdministradora() throws Exception {
-		MvcResult csrfResult = mockMvc.perform(get("/api/auth/csrf"))
-				.andExpect(status().isOk())
-				.andReturn();
-		CsrfTokenResponse loginCsrf = objectMapper.readValue(
-				csrfResult.getResponse().getContentAsString(),
-				CsrfTokenResponse.class);
-		MockHttpSession session = (MockHttpSession) csrfResult.getRequest().getSession(false);
+		SessaoCsrf sessaoInicial = obterCsrf();
 
 		MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
-				.session(session)
-				.header(loginCsrf.headerName(), loginCsrf.token())
+				.session(sessaoInicial.session())
+				.header(sessaoInicial.csrf().headerName(), sessaoInicial.csrf().token())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"admin@croise.test\",\"senha\":\"senha-de-teste-123\"}"))
 				.andExpect(status().isOk())
@@ -218,6 +354,71 @@ class ProdutoControllerTests {
 		return new SessaoAutenticada(authenticatedSession, csrf);
 	}
 
+	private SessaoCsrf obterCsrf() throws Exception {
+		MvcResult csrfResult = mockMvc.perform(get("/api/auth/csrf"))
+				.andExpect(status().isOk())
+				.andReturn();
+		CsrfTokenResponse csrf = objectMapper.readValue(
+				csrfResult.getResponse().getContentAsString(),
+				CsrfTokenResponse.class);
+		MockHttpSession session = (MockHttpSession) csrfResult.getRequest().getSession(false);
+		return new SessaoCsrf(session, csrf);
+	}
+
+	private record SessaoCsrf(MockHttpSession session, CsrfTokenResponse csrf) {
+	}
+
 	private record SessaoAutenticada(MockHttpSession session, CsrfTokenResponse csrf) {
+	}
+
+	@TestConfiguration(proxyBeanMethods = false)
+	static class ArmazenadorImagensTesteConfig {
+
+		@Bean
+		@Primary
+		ArmazenadorImagensTeste armazenadorImagensTeste() {
+			return new ArmazenadorImagensTeste();
+		}
+	}
+
+	static class ArmazenadorImagensTeste implements ArmazenadorImagens {
+
+		private final AtomicInteger enviados = new AtomicInteger();
+		private final AtomicInteger excluidos = new AtomicInteger();
+		private int tentativaComFalha;
+
+		@Override
+		public ImagemArmazenada armazenar(byte[] conteudo) {
+			int sequencia = enviados.incrementAndGet();
+			if (sequencia == tentativaComFalha) {
+				throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Falha simulada no armazenamento.");
+			}
+			return new ImagemArmazenada(
+					"https://res.cloudinary.test/" + sequencia + ".jpg",
+					"teste-" + sequencia);
+		}
+
+		@Override
+		public void excluir(String publicId) {
+			excluidos.incrementAndGet();
+		}
+
+		void limpar() {
+			enviados.set(0);
+			excluidos.set(0);
+			tentativaComFalha = -1;
+		}
+
+		void falharNaTentativa(int tentativa) {
+			tentativaComFalha = tentativa;
+		}
+
+		int quantidadeEnviada() {
+			return enviados.get();
+		}
+
+		int quantidadeExcluida() {
+			return excluidos.get();
+		}
 	}
 }

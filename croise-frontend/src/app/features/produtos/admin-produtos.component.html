@@ -1,0 +1,170 @@
+<section class="product-management" aria-labelledby="products-title">
+  <div class="page-heading">
+    <p class="eyebrow">Catálogo</p>
+    <h1 id="products-title">Produtos</h1>
+    <p>Cadastre uma peça com três fotografias JPEG para a galeria.</p>
+  </div>
+
+  @if (erro()) {
+    <p class="feedback feedback-error" role="alert">{{ erro() }}</p>
+  }
+  @if (sucesso()) {
+    <p class="feedback feedback-success" role="status">{{ sucesso() }}</p>
+  }
+
+  <section class="product-form-panel" aria-labelledby="product-form-title">
+    <h2 id="product-form-title">Novo produto</h2>
+    <form (ngSubmit)="salvar()">
+      <div class="form-grid">
+        <div class="field">
+          <label for="product-name">Nome</label>
+          <input
+            id="product-name"
+            name="nome"
+            type="text"
+            required
+            [ngModel]="nome()"
+            (ngModelChange)="nome.set($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="product-category">Categoria</label>
+          <select
+            id="product-category"
+            name="categoriaId"
+            required
+            [ngModel]="categoriaId()"
+            (ngModelChange)="categoriaId.set($event)"
+            [disabled]="carregandoCategorias() || categorias().length === 0"
+          >
+            <option [ngValue]="null" disabled>Selecione uma categoria</option>
+            @for (categoria of categorias(); track categoria.id) {
+              <option [ngValue]="categoria.id">{{ categoria.nome }}</option>
+            }
+          </select>
+          @if (carregandoCategorias()) {
+            <small role="status">Carregando categorias…</small>
+          } @else if (erroCategorias()) {
+            <small class="field-error" role="alert">{{ erroCategorias() }}</small>
+          } @else if (categorias().length === 0) {
+            <small class="field-error">Cadastre uma categoria antes de criar produtos.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="product-price">Preço de referência (R$)</label>
+          <input
+            id="product-price"
+            name="preco"
+            type="number"
+            step="0.01"
+            required
+            [ngModel]="preco()"
+            (ngModelChange)="preco.set($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="product-publication">Publicação</label>
+          <select
+            id="product-publication"
+            name="publicado"
+            required
+            [ngModel]="publicado()"
+            (ngModelChange)="publicado.set($event)"
+          >
+            <option [ngValue]="null" disabled>Escolha uma opção</option>
+            <option [ngValue]="true">Publicado</option>
+            <option [ngValue]="false">Despublicado</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="product-description">Descrição</label>
+        <textarea
+          id="product-description"
+          name="descricao"
+          rows="4"
+          required
+          [ngModel]="descricao()"
+          (ngModelChange)="descricao.set($event)"
+        ></textarea>
+      </div>
+
+      <fieldset class="image-fieldset">
+        <legend>Fotografias <span>JPEG, até 100.000 bytes por imagem</span></legend>
+        <div class="image-slots">
+          @for (vaga of vagasImagem; track vaga.indice) {
+            <div
+              class="image-drop-zone"
+              [class.dragging]="arrastandoIndice() === vaga.indice"
+              [class.has-error]="errosImagem()[vaga.indice]"
+              (dragover)="iniciarArrasto($event, vaga.indice)"
+              (dragleave)="encerrarArrasto($event)"
+              (drop)="soltarArquivo($event, vaga.indice)"
+            >
+              <h3>{{ vaga.rotulo }}</h3>
+              @if (imagens()[vaga.indice]; as imagem) {
+                <p class="file-name">{{ imagem.name }}</p>
+                <p class="file-size">{{ imagem.size }} bytes</p>
+              } @else {
+                <p>Arraste uma foto JPEG até aqui</p>
+              }
+              <input
+                class="file-picker"
+                [id]="'product-image-' + vaga.indice"
+                type="file"
+                accept="image/jpeg,.jpg,.jpeg"
+                (change)="selecionarArquivo(vaga.indice, $event)"
+                [attr.aria-describedby]="'image-help-' + vaga.indice"
+              />
+              <label class="choose-file" [for]="'product-image-' + vaga.indice">
+                {{ imagens()[vaga.indice] ? 'Trocar imagem' : 'Selecionar imagem' }}
+              </label>
+              <small [id]="'image-help-' + vaga.indice">
+                {{ imagens()[vaga.indice] ? 'JPEG selecionado.' : 'Uma imagem por posição.' }}
+              </small>
+              @if (errosImagem()[vaga.indice]) {
+                <small class="field-error" role="alert">{{ errosImagem()[vaga.indice] }}</small>
+              }
+            </div>
+          }
+        </div>
+      </fieldset>
+
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="salvando()">
+          {{ salvando() ? 'Enviando imagens…' : 'Cadastrar produto' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="product-list-panel" aria-labelledby="product-list-title">
+    <h2 id="product-list-title">Produtos cadastrados</h2>
+    @if (erroProdutos()) {
+      <p class="feedback feedback-error" role="alert">{{ erroProdutos() }}</p>
+    } @else if (carregandoProdutos()) {
+      <p role="status">Carregando produtos…</p>
+    } @else if (produtos().length === 0) {
+      <p class="empty-state" role="status">Nenhum produto cadastrado.</p>
+    } @else {
+      <ul class="product-list">
+        @for (produto of produtos(); track produto.id) {
+          <li [class.unpublished]="!produto.publicado">
+            <img [src]="produto.imagens[0]" [alt]="'Foto principal de ' + produto.nome" />
+            <div class="product-details">
+              <h3>{{ produto.nome }}</h3>
+              <p>{{ produto.categoriaNome }} · {{ produto.preco | currency: 'BRL' }}</p>
+            </div>
+            <span class="publication-status">
+              {{ produto.publicado ? 'Publicado' : 'Despublicado' }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</section>
