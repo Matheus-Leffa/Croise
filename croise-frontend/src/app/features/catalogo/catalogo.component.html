@@ -1,0 +1,249 @@
+<header class="site-header">
+  <div class="header-content">
+    <form class="search-form" role="search" (ngSubmit)="buscar()">
+      <label class="sr-only" for="catalog-search">Buscar produtos pelo nome</label>
+      <input
+        id="catalog-search"
+        name="busca"
+        type="search"
+        autocomplete="off"
+        placeholder="Buscar peça"
+        [ngModel]="busca()"
+        (ngModelChange)="busca.set($event)"
+      />
+      <button type="submit" aria-label="Buscar produtos">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8"></circle>
+          <path d="m16 16 5 5"></path>
+        </svg>
+      </button>
+    </form>
+
+    <a class="wordmark" routerLink="/" aria-label="CROISÉ by Gabi — início">
+      <span>CROISÉ</span>
+      <small>by Gabi</small>
+    </a>
+
+    <button
+      class="admin-link"
+      type="button"
+      disabled
+      aria-label="Área administrativa, disponível em uma próxima etapa"
+      title="Acesso administrativo será disponibilizado em uma próxima etapa"
+    >
+      Área administrativa
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Feito à mão, feito para durar</p>
+      <h1 id="hero-title">Peças artesanais em crochê, com afeto em cada detalhe.</h1>
+      <p class="hero-description">
+        Conheça modelos que podem ser confeccionados sob encomenda, com cuidado e personalidade.
+      </p>
+      <a class="primary-link" href="#colecao">Explore a coleção</a>
+    </div>
+
+    @if (produtoDestaqueAtual(); as destaque) {
+      <div class="featured" aria-label="Destaques do catálogo">
+        <button
+          class="featured-image-button"
+          type="button"
+          [attr.aria-label]="'Ver detalhes de ' + destaque.nome"
+          (click)="abrirDetalhe(destaque, $event)"
+        >
+          <img
+            [src]="destaque.imagemPrincipalUrl"
+            [alt]="'Peça em crochê: ' + destaque.nome"
+            (error)="imagemIndisponivel($event)"
+          />
+          <span class="image-fallback" hidden>Imagem indisponível</span>
+          <span class="featured-caption">{{ destaque.nome }}</span>
+        </button>
+        @if (produtosDestaque().length > 1) {
+          <div class="featured-controls" aria-label="Controles dos destaques">
+            <button type="button" aria-label="Destaque anterior" (click)="voltarDestaque()">
+              ←
+            </button>
+            <span aria-live="polite">
+              {{ destaqueSelecionado() + 1 }} / {{ produtosDestaque().length }}
+            </span>
+            <button type="button" aria-label="Próximo destaque" (click)="avancarDestaque()">
+              →
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="hero-art" aria-hidden="true">
+        <span class="hero-art-circle"></span>
+        <span class="hero-art-stitch">feito<br />à mão</span>
+      </div>
+    }
+  </section>
+
+  <div class="announcement" role="note">
+    <span>Peças feitas sob encomenda</span>
+    <span aria-hidden="true">✦</span>
+    <span>Trabalho artesanal, ponto a ponto</span>
+    <span aria-hidden="true">✦</span>
+    <span>Valorize o feito à mão</span>
+  </div>
+
+  <section id="colecao" class="catalog-section" aria-labelledby="catalog-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Nossa seleção</p>
+        <h2 id="catalog-title">Peças para inspirar</h2>
+      </div>
+      @if (busca() || categoriasSelecionadas().length) {
+        <button class="clear-filters" type="button" (click)="limparFiltros()">
+          Limpar filtros
+        </button>
+      }
+    </div>
+
+    <div class="category-filter" aria-label="Filtrar por categoria">
+      @if (carregandoCategorias()) {
+        <p class="inline-status" role="status">Carregando categorias…</p>
+      } @else if (erroCategorias()) {
+        <p class="inline-error" role="status">{{ erroCategorias() }}</p>
+      } @else {
+        @for (categoria of categorias(); track categoria.id) {
+          <button
+            class="category-chip"
+            type="button"
+            [attr.aria-pressed]="categoriasSelecionadas().includes(categoria.id)"
+            (click)="alternarCategoria(categoria.id)"
+          >
+            {{ categoria.nome }}
+          </button>
+        }
+      }
+    </div>
+
+    @if (erroCatalogo()) {
+      <p class="notice notice-error" role="alert">{{ erroCatalogo() }}</p>
+    } @else if (carregandoProdutos()) {
+      <p class="notice" role="status">Carregando peças…</p>
+    } @else if (produtos().length) {
+      <div class="product-grid">
+        @for (produto of produtos(); track produto.id) {
+          <article class="product-card">
+            <div class="product-image">
+              <img
+                [src]="produto.imagemPrincipalUrl"
+                [alt]="'Peça em crochê: ' + produto.nome"
+                loading="lazy"
+                (error)="imagemIndisponivel($event)"
+              />
+              <span class="image-fallback" hidden>Imagem indisponível</span>
+            </div>
+            <div class="product-card-info">
+              <div>
+                <h3>{{ produto.nome }}</h3>
+                <p>{{ produto.preco | currency: 'BRL' }}</p>
+              </div>
+              <button
+                class="details-button"
+                type="button"
+                [attr.aria-label]="'Ver detalhes de ' + produto.nome"
+                (click)="abrirDetalhe(produto, $event)"
+              >
+                Ver detalhes
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state" role="status">
+        <span class="empty-state-mark" aria-hidden="true">✳</span>
+        <h3>Nenhuma peça encontrada</h3>
+        <p>Tente mudar a busca ou escolher outras categorias.</p>
+        @if (busca() || categoriasSelecionadas().length) {
+          <button class="text-button" type="button" (click)="limparFiltros()">
+            Ver todo o catálogo
+          </button>
+        }
+      </div>
+    }
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">
+    <a class="wordmark wordmark-footer" routerLink="/" aria-label="CROISÉ by Gabi — início">
+      <span>CROISÉ</span>
+      <small>by Gabi</small>
+    </a>
+    <p>Peças artesanais em crochê, feitas sob encomenda.</p>
+  </div>
+  <div class="footer-section">
+    <h2>Sobre</h2>
+    <p>Valorizar o feito à mão, ponto a ponto.</p>
+  </div>
+  <div class="footer-section">
+    <h2>Entre em contato</h2>
+    <p>Informações de contato em breve.</p>
+  </div>
+  <p class="copyright">© CROISÉ by Gabi</p>
+</footer>
+
+<dialog
+  #produtoDialog
+  class="product-dialog"
+  aria-label="Detalhes do produto"
+  (close)="aoFecharDialogo()"
+  (click)="aoClicarNoDialogo($event)"
+>
+  <button class="dialog-close" type="button" aria-label="Fechar detalhes" (click)="fecharDetalhe()">
+    ×
+  </button>
+
+  @if (carregandoDetalhe()) {
+    <p class="notice" role="status">Carregando detalhes…</p>
+  } @else if (erroConsulta()) {
+    <p class="notice notice-error" role="alert">{{ erroConsulta() }}</p>
+  } @else if (detalhe(); as produto) {
+    <div class="detail-layout">
+      <div class="detail-gallery">
+        <div class="detail-image">
+          <img
+            [src]="produto.imagens[imagemSelecionada()]"
+            [alt]="'Imagem ' + (imagemSelecionada() + 1) + ' de ' + produto.nome"
+            (error)="imagemIndisponivel($event)"
+          />
+          <span class="image-fallback" hidden>Imagem indisponível</span>
+        </div>
+        <div class="thumbnail-list" aria-label="Galeria de imagens">
+          @for (imagem of produto.imagens; track $index; let indice = $index) {
+            <button
+              type="button"
+              [class.thumbnail-active]="imagemSelecionada() === indice"
+              [attr.aria-label]="'Exibir imagem ' + (indice + 1) + ' de ' + produto.imagens.length"
+              [attr.aria-pressed]="imagemSelecionada() === indice"
+              (click)="selecionarImagem(indice)"
+            >
+              <img [src]="imagem" alt="" (error)="imagemIndisponivel($event)" />
+              <span class="image-fallback" hidden>Imagem indisponível</span>
+            </button>
+          }
+        </div>
+      </div>
+      <div class="detail-copy">
+        <p class="eyebrow">{{ produto.categoriaNome }}</p>
+        <h2 id="detail-title">{{ produto.nome }}</h2>
+        <p class="detail-price">{{ produto.preco | currency: 'BRL' }}</p>
+        <p class="detail-description">{{ produto.descricao }}</p>
+        <p class="price-notice">
+          Valor de referência. O preço pode variar conforme o tamanho e as características
+          solicitadas.
+        </p>
+      </div>
+    </div>
+  }
+</dialog>

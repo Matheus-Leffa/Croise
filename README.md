@@ -65,3 +65,15 @@ As operações administrativas exigem a sessão autenticada e o token CSRF. A ch
 - A administradora autenticada pode listar e consultar produtos em `/api/admin/produtos`, criar com `POST` e editar com `PUT /api/admin/produtos/{id}`. O campo `publicado` permite publicar ou despublicar; todas as operações administrativas exigem CSRF.
 - Cada criação e edição recebe exatamente três URLs HTTPS de imagens, na ordem da galeria. A aplicação persiste URLs e metadados; não envia arquivos para um serviço externo nesta etapa.
 - Upload, substituição de arquivos no provedor, retentativas de exclusão externa e exclusão permanente do produto ficam adiados até a escolha do serviço de imagens e definição de uma estratégia resiliente.
+
+## Frontend — etapa 5
+
+O catálogo público Angular consome as APIs do backend. Para desenvolvimento local, inicie o backend e execute no PowerShell:
+
+```powershell
+Set-Location .\croise-frontend
+npm install
+npm start
+```
+
+O frontend abre em `http://localhost:4200` e aponta para `http://localhost:8080/api`. Antes da publicação, configure o endereço do backend em `croise-frontend/src/environments/environment.ts` ou disponibilize uma rota `/api` no mesmo domínio.
