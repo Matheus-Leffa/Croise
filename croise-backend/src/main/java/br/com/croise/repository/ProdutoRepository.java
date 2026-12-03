@@ -20,6 +20,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 	@Query("""
 			select p from Produto p join fetch p.categoria
 			where p.publicado = true
+			and p.exclusaoPendente = false
 			and lower(p.nome) like lower(concat('%', :busca, '%'))
 			order by p.nome
 			""")
@@ -28,6 +29,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 	@Query("""
 			select p from Produto p join fetch p.categoria
 			where p.publicado = true
+			and p.exclusaoPendente = false
 			and lower(p.nome) like lower(concat('%', :busca, '%'))
 			and p.categoria.id in :categoriaIds
 			order by p.nome
@@ -36,6 +38,9 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 			@Param("busca") String busca,
 			@Param("categoriaIds") List<Long> categoriaIds);
 
-	@Query("select p from Produto p join fetch p.categoria where p.id = :id and p.publicado = true")
+	@Query("""
+			select p from Produto p join fetch p.categoria
+			where p.id = :id and p.publicado = true and p.exclusaoPendente = false
+			""")
 	Optional<Produto> findPublicadoById(@Param("id") Long id);
 }

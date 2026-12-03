@@ -85,10 +85,10 @@ A rota `/admin/categorias` permite listar, criar, editar e excluir categorias. A
 
 ## Cadastro de produtos — etapa 7
 
-O painel inclui `/admin/produtos` para cadastrar e consultar produtos. O formulário exige nome, descrição, preço, categoria, estado de publicação e três imagens JPEG (até 100.000 bytes cada), escolhidas em arquivos ou arrastadas para as posições da galeria.
+O painel inclui `/admin/produtos` para cadastrar, consultar, editar e excluir produtos. O formulário exige nome, descrição, preço, categoria e estado de publicação; cada produto mantém três imagens JPEG de até 200.000 bytes por arquivo. Na edição, é possível substituir imagens individualmente e reordená-las pelos controles acessíveis da galeria.
 
 Para habilitar os uploads, preencha `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` no `.env` local ou nas variáveis do ambiente de hospedagem. Não envie nem registre essas credenciais no frontend ou no repositório. Sem as credenciais, o backend inicia normalmente, mas o upload responde `503`.
 
-O endpoint `POST /api/admin/produtos/com-imagens` recebe `dados` como JSON e três partes `imagens` em `multipart/form-data`. O backend valida novamente formato e tamanho, envia os arquivos ao Cloudinary e persiste a URL segura e o `public_id`; em caso de falha antes do commit, tenta remover os arquivos já enviados. O endpoint JSON existente `POST /api/admin/produtos`, que recebe URLs HTTPS, permanece disponível.
+O endpoint `POST /api/admin/produtos/com-imagens` recebe `dados` como JSON e três partes `imagens` em `multipart/form-data`. O endpoint `PUT /api/admin/produtos/{id}/edicao` recebe os metadados e a ordem desejada por IDs; partes `imagem0`, `imagem1` e `imagem2` são opcionais e substituem as imagens nas posições correspondentes. O backend valida novamente formato e tamanho, envia os arquivos ao Cloudinary e persiste a URL segura e o `public_id`; em caso de falha antes do commit, tenta remover os arquivos recém-enviados.
 
-A substituição de fotografias e a exclusão permanente do produto com retentativas de remoção no Cloudinary ainda não estão implementadas.
+O endpoint `DELETE /api/admin/produtos/{id}` solicita a exclusão. Quando houver imagens Cloudinary, retorna `202 Accepted`, oculta o produto do catálogo e mantém a exclusão pendente até concluir todas as remoções. Um processamento agendado tenta novamente falhas com espera exponencial limitada. O endpoint JSON existente `POST /api/admin/produtos`, que recebe URLs HTTPS, permanece disponível.

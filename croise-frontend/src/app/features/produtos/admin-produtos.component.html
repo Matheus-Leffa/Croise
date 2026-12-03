@@ -2,7 +2,7 @@
   <div class="page-heading">
     <p class="eyebrow">Catálogo</p>
     <h1 id="products-title">Produtos</h1>
-    <p>Cadastre uma peça com três fotografias JPEG para a galeria.</p>
+    <p>Cadastre e gerencie peças com três fotografias JPEG para a galeria.</p>
   </div>
 
   @if (erro()) {
@@ -13,7 +13,7 @@
   }
 
   <section class="product-form-panel" aria-labelledby="product-form-title">
-    <h2 id="product-form-title">Novo produto</h2>
+    <h2 id="product-form-title">{{ editandoProduto() ? 'Editar produto' : 'Novo produto' }}</h2>
     <form (ngSubmit)="salvar()">
       <div class="form-grid">
         <div class="field">
@@ -94,7 +94,7 @@
       </div>
 
       <fieldset class="image-fieldset">
-        <legend>Fotografias <span>JPEG, até 100.000 bytes por imagem</span></legend>
+        <legend>Fotografias <span>JPEG, até 200.000 bytes por imagem</span></legend>
         <div class="image-slots">
           @for (vaga of vagasImagem; track vaga.indice) {
             <div
@@ -106,11 +106,45 @@
               (drop)="soltarArquivo($event, vaga.indice)"
             >
               <h3>{{ vaga.rotulo }}</h3>
+              @if (imagensProduto()[vaga.indice]; as imagemAtual) {
+                <img
+                  class="image-preview"
+                  [src]="imagemAtual.url"
+                  [alt]="vaga.rotulo + ' atual'"
+                />
+                @if (editandoProduto()) {
+                  <div
+                    class="image-order-actions"
+                    role="group"
+                    [attr.aria-label]="'Reordenar ' + vaga.rotulo"
+                  >
+                    <button
+                      type="button"
+                      [disabled]="vaga.indice === 0 || salvando()"
+                      (click)="moverImagem(vaga.indice, -1)"
+                    >
+                      Mover para a esquerda
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="vaga.indice === vagasImagem.length - 1 || salvando()"
+                      (click)="moverImagem(vaga.indice, 1)"
+                    >
+                      Mover para a direita
+                    </button>
+                  </div>
+                }
+              }
               @if (imagens()[vaga.indice]; as imagem) {
                 <p class="file-name">{{ imagem.name }}</p>
                 <p class="file-size">{{ imagem.size }} bytes</p>
-              } @else {
+                @if (imagensProduto()[vaga.indice]) {
+                  <small>A imagem atual será substituída ao salvar.</small>
+                }
+              } @else if (!imagensProduto()[vaga.indice]) {
                 <p>Arraste uma foto JPEG até aqui</p>
+              } @else {
+                <p>Imagem atual mantida</p>
               }
               <input
                 class="file-picker"
@@ -135,9 +169,20 @@
       </fieldset>
 
       <div class="form-actions">
-        <button class="primary-button" type="submit" [disabled]="salvando()">
-          {{ salvando() ? 'Enviando imagens…' : 'Cadastrar produto' }}
+        <button class="primary-button" type="submit" [disabled]="salvando() || excluindoId() !== null">
+          {{
+            salvando()
+              ? 'Salvando produto…'
+              : editandoProduto()
+                ? 'Salvar alterações'
+                : 'Cadastrar produto'
+          }}
         </button>
+        @if (editandoProduto()) {
+          <button class="secondary-button" type="button" [disabled]="salvando()" (click)="cancelarEdicao()">
+            Cancelar edição
+          </button>
+        }
       </div>
     </form>
   </section>
@@ -154,14 +199,38 @@
       <ul class="product-list">
         @for (produto of produtos(); track produto.id) {
           <li [class.unpublished]="!produto.publicado">
-            <img [src]="produto.imagens[0]" [alt]="'Foto principal de ' + produto.nome" />
+            <img [src]="produto.imagens[0].url" [alt]="'Foto principal de ' + produto.nome" />
             <div class="product-details">
               <h3>{{ produto.nome }}</h3>
               <p>{{ produto.categoriaNome }} · {{ produto.preco | currency: 'BRL' }}</p>
             </div>
             <span class="publication-status">
-              {{ produto.publicado ? 'Publicado' : 'Despublicado' }}
+              {{
+                produto.exclusaoPendente
+                  ? 'Exclusão pendente'
+                  : produto.publicado
+                    ? 'Publicado'
+                    : 'Despublicado'
+              }}
             </span>
+            <div class="product-actions">
+              <button
+                class="secondary-button"
+                type="button"
+                [disabled]="produto.exclusaoPendente || salvando() || excluindoId() !== null"
+                (click)="editar(produto)"
+              >
+                Editar
+              </button>
+              <button
+                class="delete-button"
+                type="button"
+                [disabled]="produto.exclusaoPendente || salvando() || excluindoId() !== null"
+                (click)="excluir(produto)"
+              >
+                {{ excluindoId() === produto.id ? 'Excluindo…' : 'Excluir' }}
+              </button>
+            </div>
           </li>
         }
       </ul>

@@ -11,5 +11,6 @@ public record ProdutoAdminResponse(
 		Long categoriaId,
 		String categoriaNome,
 		boolean publicado,
-		List<String> imagens) {
+		boolean exclusaoPendente,
+		List<ImagemAdminResponse> imagens) {
 }

@@ -216,8 +216,30 @@ textarea {
   cursor: pointer;
 }
 
+.image-preview {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+}
+
+.image-order-actions button,
+.secondary-button,
+.delete-button {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--cor-oliva);
+  color: var(--cor-oliva);
+  background: transparent;
+}
+
+.delete-button {
+  border-color: #8d3e42;
+  color: #8d3e42;
+}
+
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -292,11 +314,12 @@ textarea {
   }
 
   .product-list li {
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
   }
 
   .publication-status {
-    margin-left: auto;
-    text-align: right;
+    margin-left: 80px;
   }
+
 }

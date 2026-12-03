@@ -36,6 +36,9 @@ public class Produto {
 	@Column(name = "publicado", nullable = false)
 	private boolean publicado;
 
+	@Column(name = "exclusao_pendente", nullable = false)
+	private boolean exclusaoPendente;
+
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "categoria_id", nullable = false)
 	private Categoria categoria;
@@ -67,6 +70,10 @@ public class Produto {
 		this.categoria = categoria;
 	}
 
+	public void marcarExclusaoPendente() {
+		this.exclusaoPendente = true;
+	}
+
 	public Long getId() {
 		return id;
 	}
@@ -85,6 +92,10 @@ public class Produto {
 
 	public boolean isPublicado() {
 		return publicado;
+	}
+
+	public boolean isExclusaoPendente() {
+		return exclusaoPendente;
 	}
 
 	public Categoria getCategoria() {

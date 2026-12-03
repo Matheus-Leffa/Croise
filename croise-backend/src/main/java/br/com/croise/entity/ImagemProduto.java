@@ -46,6 +46,19 @@ public class ImagemProduto {
 		this.cloudinaryPublicId = null;
 	}
 
+	public void substituirImagem(String url, String cloudinaryPublicId) {
+		this.url = url;
+		this.cloudinaryPublicId = cloudinaryPublicId;
+	}
+
+	public void atualizarOrdem(short ordem) {
+		this.ordem = ordem;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
 	public Long getProdutoId() {
 		return produtoId;
 	}
@@ -56,5 +69,9 @@ public class ImagemProduto {
 
 	public short getOrdem() {
 		return ordem;
+	}
+
+	public String getCloudinaryPublicId() {
+		return cloudinaryPublicId;
 	}
 }

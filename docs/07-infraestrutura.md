@@ -20,7 +20,7 @@ Não armazenar arquivos de imagem no PostgreSQL nem no filesystem efêmero do co
 
 O provedor escolhido para esta etapa é o Cloudinary. O backend envia as imagens usando o SDK Java; credenciais são fornecidas somente por variáveis de ambiente (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET`) e nunca são expostas ao Angular.
 
-O banco armazena as URLs seguras e o `public_id` retornados pelo Cloudinary. Cada produto terá três imagens JPEG, com limite de 100.000 bytes por arquivo no cadastro. O identificador permite localizar os ativos em futuras substituições e exclusões.
+O banco armazena as URLs seguras e o `public_id` retornados pelo Cloudinary. Cada produto terá três imagens JPEG, com limite de 200.000 bytes por arquivo. O identificador permite localizar os ativos em futuras substituições e exclusões.
 
 Implementar:
 - Validação de formatos permitidos.
@@ -31,8 +31,9 @@ Implementar:
 - Tratamento de falhas de upload.
 - Substituição e exclusão de arquivos antigos.
 - Estratégia resiliente para falhas na exclusão de arquivos externos.
+- Retentativa agendada para exclusões pendentes; produtos nessa situação ficam ocultos do catálogo até a remoção dos ativos.
 
-No fluxo de cadastro, se o envio de uma das imagens ou a transação do banco falhar, solicitar a remoção dos ativos já enviados e registrar falhas de compensação para permitir investigação. A exclusão permanente do produto, substituição de imagens e retentativas continuam pendentes de implementação.
+No fluxo de cadastro e substituição, se o envio de uma imagem posterior ou a transação do banco falhar, solicitar a remoção dos ativos recém-enviados. Ao substituir uma imagem, registrar a remoção do ativo antigo como pendência transacional. Na exclusão do produto, ocultá-lo do catálogo e manter seus registros até que todos os ativos tenham sido removidos. O processamento automático ocorre em lotes a cada 60 segundos, com intervalo exponencial limitado em caso de falha.
 
 ## Hospedagem inicial
 Utilizar Render:

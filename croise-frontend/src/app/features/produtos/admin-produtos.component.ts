@@ -6,10 +6,15 @@ import { FormsModule } from '@angular/forms';
 
 import { CategoriaResponse } from '../categorias/models/categoria.model';
 import { CategoriasAdminApiService } from '../categorias/categorias-admin-api.service';
-import { ProdutoAdminResponse, ProdutoCadastroRequest } from './models/produto-admin.model';
+import {
+  ImagemAdminResponse,
+  ProdutoAdminResponse,
+  ProdutoCadastroRequest,
+  ProdutoEdicaoRequest,
+} from './models/produto-admin.model';
 import { ProdutosAdminApiService } from './produtos-admin-api.service';
 
-const TAMANHO_MAXIMO_IMAGEM = 100_000;
+const TAMANHO_MAXIMO_IMAGEM = 200_000;
 
 @Component({
   selector: 'app-admin-produtos',
@@ -30,11 +35,14 @@ export class AdminProdutosComponent implements OnInit {
   readonly categoriaId = signal<number | null>(null);
   readonly publicado = signal<boolean | null>(null);
   readonly imagens = signal<Array<File | null>>([null, null, null]);
+  readonly imagensProduto = signal<ImagemAdminResponse[]>([]);
   readonly errosImagem = signal<Array<string | null>>([null, null, null]);
+  readonly editandoProduto = signal<ProdutoAdminResponse | null>(null);
   readonly arrastandoIndice = signal<number | null>(null);
   readonly carregandoCategorias = signal(true);
   readonly carregandoProdutos = signal(true);
   readonly salvando = signal(false);
+  readonly excluindoId = signal<number | null>(null);
   readonly erro = signal<string | null>(null);
   readonly erroCategorias = signal<string | null>(null);
   readonly erroProdutos = signal<string | null>(null);
@@ -110,24 +118,47 @@ export class AdminProdutosComponent implements OnInit {
       this.erro.set('Preencha todos os dados do produto.');
       return;
     }
-    if (imagens.some((imagem) => imagem === null) || this.errosImagem().some(Boolean)) {
+    const produtoEditado = this.editandoProduto();
+    if (
+      (!produtoEditado && imagens.some((imagem) => imagem === null)) ||
+      this.errosImagem().some(Boolean) ||
+      (produtoEditado && this.imagensProduto().length !== 3)
+    ) {
       this.erro.set('Selecione três imagens JPEG válidas antes de salvar.');
       return;
     }
 
     const dados: ProdutoCadastroRequest = { nome, descricao, preco, categoriaId, publicado };
-    const arquivos = imagens.filter((imagem): imagem is File => imagem !== null);
+    const requisicao = produtoEditado
+      ? this.produtosApi.atualizarComImagens(
+          produtoEditado.id,
+          {
+            ...dados,
+            ordemImagens: this.imagensProduto().map((imagem) => imagem.id),
+          } satisfies ProdutoEdicaoRequest,
+          imagens,
+        )
+      : this.produtosApi.criarComImagens(
+          dados,
+          imagens.filter((imagem): imagem is File => imagem !== null),
+        );
     this.erro.set(null);
     this.sucesso.set(null);
     this.salvando.set(true);
 
-    this.produtosApi
-      .criarComImagens(dados, arquivos)
+    requisicao
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (produto) => {
-          this.produtos.update((atuais) => [produto, ...atuais]);
-          this.sucesso.set('Produto cadastrado com sucesso.');
+          if (produtoEditado) {
+            this.produtos.update((atuais) =>
+              atuais.map((atual) => (atual.id === produto.id ? produto : atual)),
+            );
+            this.sucesso.set('Produto atualizado com sucesso.');
+          } else {
+            this.produtos.update((atuais) => [produto, ...atuais]);
+            this.sucesso.set('Produto cadastrado com sucesso.');
+          }
           this.limparFormulario();
         },
         error: (erro: unknown) => {
@@ -135,6 +166,83 @@ export class AdminProdutosComponent implements OnInit {
           this.erro.set(this.mensagemErro(erro));
         },
         complete: () => this.salvando.set(false),
+      });
+  }
+
+  editar(produto: ProdutoAdminResponse): void {
+    if (produto.exclusaoPendente || this.salvando()) {
+      return;
+    }
+
+    this.editandoProduto.set(produto);
+    this.nome.set(produto.nome);
+    this.descricao.set(produto.descricao);
+    this.preco.set(produto.preco);
+    this.categoriaId.set(produto.categoriaId);
+    this.publicado.set(produto.publicado);
+    this.imagensProduto.set([...produto.imagens].sort((a, b) => a.ordem - b.ordem));
+    this.imagens.set([null, null, null]);
+    this.errosImagem.set([null, null, null]);
+    this.erro.set(null);
+    this.sucesso.set(null);
+  }
+
+  cancelarEdicao(): void {
+    if (!this.salvando()) {
+      this.limparFormulario();
+    }
+  }
+
+  moverImagem(indice: number, deslocamento: -1 | 1): void {
+    const destino = indice + deslocamento;
+    const galeria = [...this.imagensProduto()];
+    if (destino < 0 || destino >= galeria.length) {
+      return;
+    }
+    [galeria[indice], galeria[destino]] = [galeria[destino], galeria[indice]];
+    this.imagensProduto.set(galeria);
+
+    const arquivos = [...this.imagens()];
+    [arquivos[indice], arquivos[destino]] = [arquivos[destino], arquivos[indice]];
+    this.imagens.set(arquivos);
+
+    const erros = [...this.errosImagem()];
+    [erros[indice], erros[destino]] = [erros[destino], erros[indice]];
+    this.errosImagem.set(erros);
+  }
+
+  excluir(produto: ProdutoAdminResponse): void {
+    if (produto.exclusaoPendente || this.excluindoId() !== null) {
+      return;
+    }
+    if (!globalThis.confirm(`Excluir permanentemente o produto "${produto.nome}"?`)) {
+      return;
+    }
+
+    this.erro.set(null);
+    this.sucesso.set(null);
+    this.excluindoId.set(produto.id);
+    this.produtosApi
+      .excluir(produto.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resposta) => {
+          if (resposta.pendente) {
+            this.produtos.update((atuais) =>
+              atuais.map((atual) =>
+                atual.id === produto.id ? { ...atual, exclusaoPendente: true } : atual,
+              ),
+            );
+          } else {
+            this.produtos.update((atuais) => atuais.filter((atual) => atual.id !== produto.id));
+          }
+          this.sucesso.set(resposta.mensagem);
+        },
+        error: (erro: unknown) => {
+          this.erro.set(this.mensagemErro(erro));
+          this.excluindoId.set(null);
+        },
+        complete: () => this.excluindoId.set(null),
       });
   }
 
@@ -147,7 +255,7 @@ export class AdminProdutosComponent implements OnInit {
       return;
     }
     if (arquivo.size > TAMANHO_MAXIMO_IMAGEM) {
-      this.definirErroImagem(indice, 'Cada imagem pode ter no máximo 100.000 bytes.');
+      this.definirErroImagem(indice, 'Cada imagem pode ter no máximo 200.000 bytes.');
       return;
     }
 
@@ -198,25 +306,30 @@ export class AdminProdutosComponent implements OnInit {
   }
 
   private limparFormulario(): void {
+    this.editandoProduto.set(null);
     this.nome.set('');
     this.descricao.set('');
     this.preco.set(null);
     this.categoriaId.set(null);
     this.publicado.set(null);
     this.imagens.set([null, null, null]);
+    this.imagensProduto.set([]);
     this.errosImagem.set([null, null, null]);
   }
 
   private mensagemErro(erro: unknown): string {
     if (erro instanceof HttpErrorResponse) {
       if (erro.status === 400) {
-        return 'Revise os dados: são necessárias três imagens JPEG de até 100.000 bytes cada.';
+        return 'Revise os dados e envie imagens JPEG de até 200.000 bytes cada.';
       }
       if (erro.status === 401) {
         return 'Sua sessão expirou. Entre novamente para continuar.';
       }
       if (erro.status === 403) {
         return 'A sessão não autorizou esta operação. Atualize a página e tente novamente.';
+      }
+      if (erro.status === 409) {
+        return 'O produto não pode ser alterado ou excluído neste momento.';
       }
       if (erro.status === 413) {
         return 'O envio ultrapassou o limite permitido. Reduza o tamanho das imagens.';

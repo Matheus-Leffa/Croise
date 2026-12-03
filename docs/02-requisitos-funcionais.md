@@ -59,12 +59,11 @@ Rotas sugeridas:
 
 O painel deve permitir:
 - Cadastrar produtos.
-- Enviar exatamente três fotografias JPEG por produto, por seleção de arquivos ou arrastar e soltar, com limite de 100.000 bytes por imagem.
-- Editar produtos.
-- Alterar nome, descrição, preço e categoria.
-- Enviar e substituir as três fotografias.
+- Enviar exatamente três fotografias JPEG por produto, por seleção de arquivos ou arrastar e soltar, com limite de 200.000 bytes por imagem.
+- Editar nome, descrição, preço, categoria e estado de publicação.
+- Substituir fotografias individualmente e reordenar a galeria.
 - Publicar e despublicar produtos.
-- Excluir produtos permanentemente.
+- Excluir produtos permanentemente, com confirmação e indicação de exclusão pendente quando a remoção das imagens externas precisar de retentativa.
 - Criar e editar categorias.
 
 Apenas a administradora autenticada pode executar operações administrativas.
@@ -75,7 +74,7 @@ Apenas a administradora autenticada pode executar operações administrativas.
 - **Despublicado:** permanece no banco de dados e no painel, mas não aparece no catálogo público.
 - **Excluído:** removido permanentemente do banco de dados, com remoção correspondente das imagens no serviço externo.
 
-A exclusão permanente deve exigir confirmação explícita.
+A exclusão permanente deve exigir confirmação explícita. Enquanto a remoção das imagens externas estiver pendente, o produto não deve aparecer no catálogo público.
 
 O backend deve garantir que produtos despublicados nunca sejam retornados pelos endpoints públicos, independentemente dos filtros ou parâmetros recebidos.
 

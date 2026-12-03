@@ -1,6 +1,7 @@
 package br.com.croise.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -33,12 +34,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
 
 import br.com.croise.dto.CsrfTokenResponse;
 import br.com.croise.dto.ProdutoCadastroRequest;
+import br.com.croise.dto.ProdutoEdicaoRequest;
 import br.com.croise.dto.ProdutoRequest;
 import br.com.croise.service.ArmazenadorImagens;
 import br.com.croise.service.ImagemArmazenada;
+import br.com.croise.service.LimpezaImagensPendenteService;
 
 @SpringBootTest(properties = {
 		"croise.administradora.nome=Administradora de teste",
@@ -62,6 +66,12 @@ class ProdutoControllerTests {
 
 	@Autowired
 	private ArmazenadorImagensTeste armazenadorImagens;
+
+	@Autowired
+	private LimpezaImagensPendenteService limpezaImagensService;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	@BeforeEach
 	void limparArmazenadorDeTeste() {
@@ -103,8 +113,8 @@ class ProdutoControllerTests {
 				.content(objectMapper.writeValueAsString(criacao)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.publicado").value(true))
-				.andExpect(jsonPath("$.imagens[0]").value("https://images.example/nova/1.jpg"))
-				.andExpect(jsonPath("$.imagens[2]").value("https://images.example/nova/3.jpg"))
+				.andExpect(jsonPath("$.imagens[0].url").value("https://images.example/nova/1.jpg"))
+				.andExpect(jsonPath("$.imagens[2].url").value("https://images.example/nova/3.jpg"))
 				.andReturn();
 		long produtoId = objectMapper.readTree(resultado.getResponse().getContentAsString())
 				.get("id")
@@ -118,7 +128,7 @@ class ProdutoControllerTests {
 						produtoRequest(categoriaId, false, "https://images.example/atualizada"))))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.publicado").value(false))
-				.andExpect(jsonPath("$.imagens[0]").value("https://images.example/atualizada/1.jpg"));
+				.andExpect(jsonPath("$.imagens[0].url").value("https://images.example/atualizada/1.jpg"));
 
 		mockMvc.perform(get("/api/produtos/{id}", produtoId))
 				.andExpect(status().isNotFound());
@@ -184,7 +194,7 @@ class ProdutoControllerTests {
 		MvcResult resultado = mockMvc.perform(multipart("/api/admin/produtos/com-imagens")
 				.file(new MockMultipartFile(
 						"dados", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(dados)))
-				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", jpeg(100_000)))
+				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", jpeg(200_000)))
 				.file(new MockMultipartFile("imagens", "detalhe.jpg", "image/jpeg", jpeg(4)))
 				.file(new MockMultipartFile("imagens", "costas.jpg", "image/jpeg", jpeg(4)))
 				.session(sessao.session())
@@ -192,7 +202,7 @@ class ProdutoControllerTests {
 				.with(user("admin@croise.test").roles("ADMIN")))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.publicado").value(false))
-				.andExpect(jsonPath("$.imagens[0]").value("https://res.cloudinary.test/1.jpg"))
+				.andExpect(jsonPath("$.imagens[0].url").value("https://res.cloudinary.test/1.jpg"))
 				.andExpect(jsonPath("$.imagens.length()").value(3))
 				.andReturn();
 
@@ -208,7 +218,7 @@ class ProdutoControllerTests {
 	}
 
 	@Test
-	void uploadRejectsNonJpegAndFilesLargerThanOneHundredThousandBytes() throws Exception {
+	void uploadRejectsNonJpegAndFilesLargerThanTwoHundredThousandBytes() throws Exception {
 		Long categoriaId = criarCategoria("Tops");
 		SessaoCsrf sessao = obterCsrf();
 		ProdutoCadastroRequest dados = new ProdutoCadastroRequest(
@@ -221,7 +231,7 @@ class ProdutoControllerTests {
 		mockMvc.perform(multipart("/api/admin/produtos/com-imagens")
 				.file(new MockMultipartFile(
 						"dados", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(dados)))
-				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", jpeg(100_001)))
+				.file(new MockMultipartFile("imagens", "principal.jpg", "image/jpeg", jpeg(200_001)))
 				.file(new MockMultipartFile("imagens", "detalhe.jpg", "image/jpeg", jpeg(4)))
 				.file(new MockMultipartFile("imagens", "costas.jpg", "image/jpeg", jpeg(4)))
 				.session(sessao.session())
@@ -241,6 +251,158 @@ class ProdutoControllerTests {
 				.andExpect(status().isBadRequest());
 
 		org.junit.jupiter.api.Assertions.assertEquals(0, armazenadorImagens.quantidadeEnviada());
+	}
+
+	@Test
+	void administratorCanReplaceAndReorderProductImages() throws Exception {
+		Long categoriaId = criarCategoria("Tops");
+		Long produtoId = inserirProduto("Blusa existente", categoriaId, true);
+		List<Long> imageIds = jdbcTemplate.queryForList(
+				"SELECT id FROM imagem_produto WHERE produto_id = ? ORDER BY ordem",
+				Long.class,
+				produtoId);
+		jdbcTemplate.update(
+				"UPDATE imagem_produto SET cloudinary_public_id = ? WHERE id = ?",
+				"imagem-antiga-2",
+				imageIds.get(1));
+		SessaoCsrf sessao = obterCsrf();
+		ProdutoEdicaoRequest dados = new ProdutoEdicaoRequest(
+				"Blusa editada",
+				"Descrição atualizada.",
+				new BigDecimal("45.00"),
+				categoriaId,
+				true,
+				List.of(imageIds.get(1), imageIds.get(0), imageIds.get(2)));
+
+		mockMvc.perform(multipart("/api/admin/produtos/{id}/edicao", produtoId)
+				.file(new MockMultipartFile(
+						"dados", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(dados)))
+				.file(new MockMultipartFile("imagem0", "substituta.jpg", "image/jpeg", jpeg(4)))
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN"))
+				.with(request -> {
+					request.setMethod("PUT");
+					return request;
+				}))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.nome").value("Blusa editada"))
+				.andExpect(jsonPath("$.imagens[0].id").value(imageIds.get(1)))
+				.andExpect(jsonPath("$.imagens[0].ordem").value(1))
+				.andExpect(jsonPath("$.imagens[0].url").value("https://res.cloudinary.test/1.jpg"))
+				.andExpect(jsonPath("$.imagens[1].id").value(imageIds.get(0)))
+				.andExpect(jsonPath("$.imagens[1].ordem").value(2));
+
+		org.junit.jupiter.api.Assertions.assertEquals(
+				1,
+				jdbcTemplate.queryForObject(
+						"SELECT count(*) FROM imagem_exclusao_pendente WHERE produto_id = ? AND public_id = ?",
+						Integer.class,
+						produtoId,
+						"imagem-antiga-2"));
+	}
+
+	@Test
+	void productDeletionRemainsPendingUntilCloudinaryImagesAreRemoved() throws Exception {
+		Long categoriaId = criarCategoria("Tops");
+		Long produtoId = inserirProduto("Blusa a excluir", categoriaId, true);
+		jdbcTemplate.update(
+				"UPDATE imagem_produto SET cloudinary_public_id = 'cloud-' || ordem WHERE produto_id = ?",
+				produtoId);
+		SessaoCsrf sessao = obterCsrf();
+
+		mockMvc.perform(delete("/api/admin/produtos/{id}", produtoId)
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN")))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.pendente").value(true));
+
+		org.junit.jupiter.api.Assertions.assertEquals(
+				3,
+				jdbcTemplate.queryForObject(
+						"SELECT count(*) FROM imagem_exclusao_pendente WHERE produto_id = ?",
+						Integer.class,
+						produtoId));
+		mockMvc.perform(get("/api/produtos"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.nome == 'Blusa a excluir')]").isEmpty());
+	}
+
+	@Test
+	void failedCloudinaryDeletionIsRetriedAndThenRemovesTheProduct() throws Exception {
+		Long categoriaId = criarCategoria("Tops");
+		Long produtoId = inserirProduto("Blusa com retentativa", categoriaId, true);
+		jdbcTemplate.update(
+				"UPDATE imagem_produto SET cloudinary_public_id = 'retry-' || ordem WHERE produto_id = ?",
+				produtoId);
+		SessaoCsrf sessao = obterCsrf();
+
+		mockMvc.perform(delete("/api/admin/produtos/{id}", produtoId)
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN")))
+				.andExpect(status().isAccepted());
+
+		armazenadorImagens.falharExclusao(true);
+		limpezaImagensService.processarPendentes();
+		entityManager.flush();
+		org.junit.jupiter.api.Assertions.assertEquals(
+				3,
+				jdbcTemplate.queryForObject(
+						"SELECT count(*) FROM imagem_exclusao_pendente WHERE produto_id = ? AND tentativas = 1",
+						Integer.class,
+						produtoId));
+		org.junit.jupiter.api.Assertions.assertEquals(
+				1,
+				jdbcTemplate.queryForObject(
+						"SELECT count(*) FROM produto WHERE id = ? AND exclusao_pendente = TRUE",
+						Integer.class,
+						produtoId));
+
+		armazenadorImagens.falharExclusao(false);
+		jdbcTemplate.update(
+				"UPDATE imagem_exclusao_pendente SET proxima_tentativa = CURRENT_TIMESTAMP - INTERVAL '1 minute' "
+						+ "WHERE produto_id = ?",
+				produtoId);
+		entityManager.clear();
+		limpezaImagensService.processarPendentes();
+		entityManager.flush();
+
+		org.junit.jupiter.api.Assertions.assertEquals(
+				0,
+				jdbcTemplate.queryForObject(
+						"SELECT count(*) FROM imagem_exclusao_pendente WHERE produto_id = ?",
+						Integer.class,
+						produtoId));
+		org.junit.jupiter.api.Assertions.assertEquals(
+				0,
+				jdbcTemplate.queryForObject(
+						"SELECT count(*) FROM produto WHERE id = ?",
+						Integer.class,
+						produtoId));
+		org.junit.jupiter.api.Assertions.assertEquals(3, armazenadorImagens.quantidadeExcluida());
+	}
+
+	@Test
+	void productWithoutCloudinaryAssetsIsDeletedImmediately() throws Exception {
+		Long categoriaId = criarCategoria("Tops");
+		Long produtoId = inserirProduto("Blusa local", categoriaId, false);
+		SessaoCsrf sessao = obterCsrf();
+
+		mockMvc.perform(delete("/api/admin/produtos/{id}", produtoId)
+				.session(sessao.session())
+				.header(sessao.csrf().headerName(), sessao.csrf().token())
+				.with(user("admin@croise.test").roles("ADMIN")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.pendente").value(false));
+
+		org.junit.jupiter.api.Assertions.assertEquals(
+				0,
+				jdbcTemplate.queryForObject(
+						"SELECT count(*) FROM produto WHERE id = ?",
+						Integer.class,
+						produtoId));
 	}
 
 	@Test
@@ -386,6 +548,7 @@ class ProdutoControllerTests {
 		private final AtomicInteger enviados = new AtomicInteger();
 		private final AtomicInteger excluidos = new AtomicInteger();
 		private int tentativaComFalha;
+		private boolean falharExclusao;
 
 		@Override
 		public ImagemArmazenada armazenar(byte[] conteudo) {
@@ -400,6 +563,9 @@ class ProdutoControllerTests {
 
 		@Override
 		public void excluir(String publicId) {
+			if (falharExclusao) {
+				throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Falha simulada ao excluir imagem.");
+			}
 			excluidos.incrementAndGet();
 		}
 
@@ -407,10 +573,15 @@ class ProdutoControllerTests {
 			enviados.set(0);
 			excluidos.set(0);
 			tentativaComFalha = -1;
+			falharExclusao = false;
 		}
 
 		void falharNaTentativa(int tentativa) {
 			tentativaComFalha = tentativa;
+		}
+
+		void falharExclusao(boolean falhar) {
+			falharExclusao = falhar;
 		}
 
 		int quantidadeEnviada() {

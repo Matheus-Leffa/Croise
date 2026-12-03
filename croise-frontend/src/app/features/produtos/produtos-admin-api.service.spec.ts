@@ -61,4 +61,54 @@ describe('ProdutosAdminApiService', () => {
     ]);
     createRequest.flush({ id: 12, ...dados, categoriaNome: 'Tops', imagens: [] });
   });
+
+  it('sends ordered image IDs and only selected replacements when editing', async () => {
+    service
+      .atualizarComImagens(
+        12,
+        {
+          nome: 'Blusa',
+          descricao: 'Feita à mão.',
+          preco: 39.9,
+          categoriaId: 3,
+          publicado: true,
+          ordemImagens: [22, 21, 23],
+        },
+        [new File(['jpeg'], 'nova.jpg', { type: 'image/jpeg' }), null, null],
+      )
+      .subscribe();
+
+    http.expectOne(`${environment.apiBaseUrl}/auth/csrf`).flush({
+      headerName: 'X-XSRF-TOKEN',
+      token: 'csrf-token',
+    });
+    const request = http.expectOne(`${environment.apiBaseUrl}/admin/produtos/12/edicao`);
+    expect(request.request.method).toBe('PUT');
+    const corpo = request.request.body as FormData;
+    expect(JSON.parse(await (corpo.get('dados') as Blob).text())).toEqual({
+      nome: 'Blusa',
+      descricao: 'Feita à mão.',
+      preco: 39.9,
+      categoriaId: 3,
+      publicado: true,
+      ordemImagens: [22, 21, 23],
+    });
+    expect((corpo.get('imagem0') as File).name).toBe('nova.jpg');
+    expect(corpo.has('imagem1')).toBe(false);
+    expect(corpo.has('imagem2')).toBe(false);
+    request.flush({});
+  });
+
+  it('sends product deletion with the session-aware HTTP client', () => {
+    service.excluir(12).subscribe();
+
+    http.expectOne(`${environment.apiBaseUrl}/auth/csrf`).flush({
+      headerName: 'X-XSRF-TOKEN',
+      token: 'csrf-token',
+    });
+    const request = http.expectOne(`${environment.apiBaseUrl}/admin/produtos/12`);
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ id: 12, pendente: false, mensagem: 'Produto excluído.' });
+  });
 });

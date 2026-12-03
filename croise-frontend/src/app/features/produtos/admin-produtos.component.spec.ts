@@ -17,12 +17,19 @@ describe('AdminProdutosComponent', () => {
     categoriaId: 3,
     categoriaNome: 'Tops',
     publicado: false,
-    imagens: ['https://res.cloudinary.test/1.jpg'],
+    exclusaoPendente: false,
+    imagens: [
+      { id: 21, url: 'https://res.cloudinary.test/1.jpg', ordem: 1 },
+      { id: 22, url: 'https://res.cloudinary.test/2.jpg', ordem: 2 },
+      { id: 23, url: 'https://res.cloudinary.test/3.jpg', ordem: 3 },
+    ],
   };
 
   let produtosApi: {
     listar: ReturnType<typeof vi.fn>;
     criarComImagens: ReturnType<typeof vi.fn>;
+    atualizarComImagens: ReturnType<typeof vi.fn>;
+    excluir: ReturnType<typeof vi.fn>;
   };
   let categoriasApi: { listar: ReturnType<typeof vi.fn> };
 
@@ -30,6 +37,10 @@ describe('AdminProdutosComponent', () => {
     produtosApi = {
       listar: vi.fn().mockReturnValue(of([])),
       criarComImagens: vi.fn().mockReturnValue(of(produto)),
+      atualizarComImagens: vi.fn().mockReturnValue(of(produto)),
+      excluir: vi.fn().mockReturnValue(
+        of({ id: produto.id, pendente: true, mensagem: 'Exclusão pendente.' }),
+      ),
     };
     categoriasApi = {
       listar: vi.fn().mockReturnValue(
@@ -46,7 +57,7 @@ describe('AdminProdutosComponent', () => {
     }).compileComponents();
   });
 
-  it('rejects a JPEG larger than 100,000 bytes', () => {
+  it('rejects a JPEG larger than 200,000 bytes', () => {
     const fixture = TestBed.createComponent(AdminProdutosComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
@@ -54,13 +65,13 @@ describe('AdminProdutosComponent', () => {
     const input = root.querySelector<HTMLInputElement>('#product-image-0')!;
     Object.defineProperty(input, 'files', {
       configurable: true,
-      value: [new File([new Uint8Array(100_001)], 'foto.jpg', { type: 'image/jpeg' })],
+      value: [new File([new Uint8Array(200_001)], 'foto.jpg', { type: 'image/jpeg' })],
     });
 
     input.dispatchEvent(new Event('change'));
 
     expect(component.imagens()[0]).toBeNull();
-    expect(component.errosImagem()[0]).toContain('100.000 bytes');
+    expect(component.errosImagem()[0]).toContain('200.000 bytes');
   });
 
   it('submits metadata and files in gallery order and adds the created product', () => {
@@ -99,6 +110,48 @@ describe('AdminProdutosComponent', () => {
     );
     expect(component.produtos()).toEqual([produto]);
     expect(component.sucesso()).toBe('Produto cadastrado com sucesso.');
+  });
+
+  it('edits product data with reordered images and no replacements', () => {
+    const fixture = TestBed.createComponent(AdminProdutosComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.produtos.set([produto]);
+    component.editar(produto);
+    component.moverImagem(0, 1);
+    component.nome.set('Blusa atualizada');
+    component.salvar();
+
+    expect(produtosApi.atualizarComImagens).toHaveBeenCalledWith(
+      produto.id,
+      {
+        nome: 'Blusa atualizada',
+        descricao: produto.descricao,
+        preco: produto.preco,
+        categoriaId: produto.categoriaId,
+        publicado: produto.publicado,
+        ordemImagens: [22, 21, 23],
+      },
+      [null, null, null],
+    );
+    expect(component.produtos()).toEqual([produto]);
+    expect(component.sucesso()).toBe('Produto atualizado com sucesso.');
+  });
+
+  it('marks a product as pending after a confirmed deletion request', () => {
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    const fixture = TestBed.createComponent(AdminProdutosComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.produtos.set([produto]);
+
+    component.excluir(produto);
+
+    expect(produtosApi.excluir).toHaveBeenCalledWith(produto.id);
+    expect(component.produtos()[0].exclusaoPendente).toBe(true);
+    expect(component.sucesso()).toBe('Exclusão pendente.');
+    vi.restoreAllMocks();
   });
 
   it('shows an explicit message when Cloudinary is not configured', () => {
