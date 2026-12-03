@@ -1,0 +1,111 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--cor-creme);
+}
+
+.admin-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 16px clamp(18px, 5vw, 64px);
+  border-bottom: 1px solid rgb(96 98 61 / 16%);
+  background: var(--cor-fundo);
+}
+
+.brand {
+  display: inline-flex;
+  width: fit-content;
+  flex-direction: column;
+  color: var(--cor-oliva);
+  text-decoration: none;
+}
+
+.brand span {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.18em;
+}
+
+.brand small {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  letter-spacing: 0.12em;
+}
+
+nav {
+  display: flex;
+  gap: 18px;
+}
+
+nav a {
+  padding: 9px 0;
+  color: var(--cor-suave);
+  text-decoration: none;
+  text-underline-offset: 6px;
+}
+
+nav a.nav-active {
+  color: var(--cor-oliva);
+  text-decoration: underline;
+}
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 14px;
+}
+
+.admin-name {
+  color: var(--cor-suave);
+  font-size: 0.9rem;
+}
+
+.account-actions button {
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid rgb(96 98 61 / 40%);
+  color: var(--cor-oliva);
+  background: transparent;
+  cursor: pointer;
+}
+
+.account-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.admin-main {
+  min-height: calc(100vh - 74px);
+}
+
+.logout-error {
+  max-width: 1180px;
+  margin: 16px auto 0;
+  padding: 12px 18px;
+  color: #8d3e42;
+  background: #fff6f5;
+}
+
+@media (max-width: 767px) {
+  .admin-header {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+
+  nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .account-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .admin-name {
+    display: none;
+  }
+}

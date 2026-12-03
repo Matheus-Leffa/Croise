@@ -14,8 +14,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 
 import { CatalogoApiService } from './catalogo-api.service';
+import { CategoriaResponse } from '../categorias/models/categoria.model';
 import {
-  CategoriaResponse,
   ProdutoDetalheResponse,
   ProdutoResumoResponse,
 } from './models/catalogo.model';

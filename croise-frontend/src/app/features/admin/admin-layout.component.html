@@ -1,0 +1,24 @@
+<header class="admin-header">
+  <a class="brand" routerLink="/" aria-label="Voltar ao catálogo CROISÉ">
+    <span>CROISÉ</span>
+    <small>by Gabi</small>
+  </a>
+
+  <nav aria-label="Navegação administrativa">
+    <a routerLink="/admin/categorias" routerLinkActive="nav-active">Categorias</a>
+  </nav>
+
+  <div class="account-actions">
+    <span class="admin-name">{{ sessao()?.nome }}</span>
+    <button type="button" (click)="sair()" [disabled]="saindo()">
+      {{ saindo() ? 'Saindo…' : 'Sair' }}
+    </button>
+  </div>
+</header>
+
+<main class="admin-main">
+  @if (erroSaida()) {
+    <p class="logout-error" role="alert">{{ erroSaida() }}</p>
+  }
+  <router-outlet></router-outlet>
+</main>

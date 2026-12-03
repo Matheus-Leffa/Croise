@@ -35,7 +35,7 @@ Atualize a documentação quando uma decisão aprovada mudar.
    .\croise-backend\mvnw.cmd -f .\croise-backend\pom.xml spring-boot:run
    ```
 
-O Compose desta etapa inicia apenas o PostgreSQL; os serviços Angular e Spring Boot serão adicionados nas etapas correspondentes. O Spring lê o `.env` da raiz para execução local; variáveis de ambiente do processo têm precedência. O Flyway aplica as migrações versionadas. O Hibernate valida os mapeamentos sem atualizar o schema automaticamente.
+O Compose desta etapa inicia apenas o PostgreSQL; os serviços Angular e Spring Boot serão adicionados nas etapas correspondentes. O Spring procura o `.env` na pasta de execução e na pasta pai, permitindo iniciar o backend pela raiz ou diretamente em `croise-backend`; variáveis de ambiente do processo têm precedência. O Flyway aplica as migrações versionadas. O Hibernate valida os mapeamentos sem atualizar o schema automaticamente.
 
 ## Autenticação administrativa — etapa 2
 
@@ -77,3 +77,11 @@ npm start
 ```
 
 O frontend abre em `http://localhost:4200` e aponta para `http://localhost:8080/api`. Antes da publicação, configure o endereço do backend em `croise-frontend/src/environments/environment.ts` ou disponibilize uma rota `/api` no mesmo domínio.
+
+## Área administrativa inicial — etapa 6
+
+O frontend inclui login administrativo em `/admin/login`, verificação de sessão em `/api/auth/me`, encerramento de sessão e proteção de navegação para as rotas administrativas. As chamadas enviam o cookie de sessão e obtêm/enviam o token CSRF em memória; credenciais e tokens não são persistidos no navegador.
+
+A rota `/admin/categorias` permite listar, criar, editar e excluir categorias. A exclusão exige confirmação e respeita a validação do backend: categorias associadas a produtos retornam conflito e permanecem cadastradas.
+
+O gerenciamento de produtos, upload de imagens e exclusão permanente continuam pendentes da escolha do provedor externo de imagens e da definição da estratégia de retentativa.

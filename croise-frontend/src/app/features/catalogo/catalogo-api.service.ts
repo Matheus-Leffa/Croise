@@ -4,10 +4,10 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
-  CategoriaResponse,
   ProdutoDetalheResponse,
   ProdutoResumoResponse,
 } from './models/catalogo.model';
+import { CategoriaResponse } from '../categorias/models/categoria.model';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogoApiService {

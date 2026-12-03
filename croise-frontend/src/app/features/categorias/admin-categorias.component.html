@@ -1,0 +1,93 @@
+<section class="category-management" aria-labelledby="categories-title">
+  <div class="page-heading">
+    <p class="eyebrow">Catálogo</p>
+    <h1 id="categories-title">Categorias</h1>
+    <p>Crie e edite categorias usadas para organizar as peças.</p>
+  </div>
+
+  @if (erro()) {
+    <p class="feedback feedback-error" role="alert">{{ erro() }}</p>
+  }
+  @if (sucesso()) {
+    <p class="feedback feedback-success" role="status">{{ sucesso() }}</p>
+  }
+
+  <div class="management-grid">
+    <section class="category-form-panel" aria-labelledby="category-form-title">
+      <h2 id="category-form-title">
+        {{ editandoId() === null ? 'Nova categoria' : 'Editar categoria' }}
+      </h2>
+      <form (ngSubmit)="salvar()">
+        <label for="category-name">Nome</label>
+        <input
+          id="category-name"
+          name="nome"
+          type="text"
+          required
+          [ngModel]="nome()"
+          (ngModelChange)="nome.set($event)"
+        />
+
+        <label for="category-description">Descrição <span>(opcional)</span></label>
+        <textarea
+          id="category-description"
+          name="descricao"
+          rows="4"
+          [ngModel]="descricao()"
+          (ngModelChange)="descricao.set($event)"
+        ></textarea>
+
+        <div class="form-actions">
+          <button class="primary-button" type="submit" [disabled]="salvando() || !nome().trim()">
+            {{
+              salvando()
+                ? 'Salvando…'
+                : editandoId() === null
+                  ? 'Criar categoria'
+                  : 'Salvar alterações'
+            }}
+          </button>
+          @if (editandoId() !== null) {
+            <button class="secondary-button" type="button" (click)="cancelarEdicao()">
+              Cancelar
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="category-list-panel" aria-labelledby="category-list-title">
+      <h2 id="category-list-title">Categorias cadastradas</h2>
+
+      @if (carregando()) {
+        <p role="status">Carregando categorias…</p>
+      } @else if (categorias().length === 0) {
+        <p class="empty-state" role="status">Nenhuma categoria cadastrada.</p>
+      } @else {
+        <ul class="category-list">
+          @for (categoria of categorias(); track categoria.id) {
+            <li>
+              <div class="category-details">
+                <h3>{{ categoria.nome }}</h3>
+                @if (categoria.descricao) {
+                  <p>{{ categoria.descricao }}</p>
+                }
+              </div>
+              <div class="category-actions">
+                <button type="button" (click)="editar(categoria)">Editar</button>
+                <button
+                  class="delete-button"
+                  type="button"
+                  (click)="excluir(categoria)"
+                  [attr.aria-label]="'Excluir categoria ' + categoria.nome"
+                >
+                  Excluir
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</section>

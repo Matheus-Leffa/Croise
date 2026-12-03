@@ -1,0 +1,46 @@
+<main class="login-page">
+  <section class="login-card" aria-labelledby="login-title">
+    <a class="wordmark" routerLink="/" aria-label="Voltar ao catálogo CROISÉ">
+      <span>CROISÉ</span>
+      <small>by Gabi</small>
+    </a>
+
+    <p class="eyebrow">Área administrativa</p>
+    <h1 id="login-title">Entrar</h1>
+    <p class="intro">Acesse para gerenciar as categorias do catálogo.</p>
+
+    <form (ngSubmit)="entrar()">
+      <label for="email">E-mail</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autocomplete="username"
+        required
+        [ngModel]="email()"
+        (ngModelChange)="email.set($event)"
+      />
+
+      <label for="senha">Senha</label>
+      <input
+        id="senha"
+        name="senha"
+        type="password"
+        autocomplete="current-password"
+        required
+        [ngModel]="senha()"
+        (ngModelChange)="senha.set($event)"
+      />
+
+      @if (erro()) {
+        <p class="form-error" role="alert">{{ erro() }}</p>
+      }
+
+      <button class="primary-button" type="submit" [disabled]="entrando() || !email() || !senha()">
+        {{ entrando() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+
+    <a class="back-link" routerLink="/">Voltar ao catálogo</a>
+  </section>
+</main>
