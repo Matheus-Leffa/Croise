@@ -35,7 +35,7 @@ Atualize a documentação quando uma decisão aprovada mudar.
    .\croise-backend\mvnw.cmd -f .\croise-backend\pom.xml spring-boot:run
    ```
 
-O Compose desta etapa inicia apenas o PostgreSQL; os serviços Angular e Spring Boot serão adicionados nas etapas correspondentes. Ao executar pelo Maven, o Spring Boot usa a pasta do módulo como diretório de trabalho e importa o `.env` da raiz via `../.env`; variáveis de ambiente do processo têm precedência. O Flyway aplica as migrações versionadas. O Hibernate valida os mapeamentos sem atualizar o schema automaticamente.
+O Compose desta etapa inicia apenas o PostgreSQL; os serviços Angular e Spring Boot serão adicionados nas etapas correspondentes. O Spring lê o `.env` da raiz para execução local; variáveis de ambiente do processo têm precedência. O Flyway aplica as migrações versionadas. O Hibernate valida os mapeamentos sem atualizar o schema automaticamente.
 
 ## Autenticação administrativa — etapa 2
 
@@ -49,3 +49,11 @@ Endpoints iniciais:
 - `POST /api/auth/logout`: encerra a sessão e exige o token CSRF.
 
 O token CSRF é mantido pelo cliente em memória e deve ser enviado no header indicado pela resposta de `/api/auth/csrf`. Solicite um novo token após login e logout. O cookie de sessão é HttpOnly e o navegador o envia automaticamente; chamadas cross-origin precisam incluir credenciais (`withCredentials` no Angular). CORS permite essas credenciais somente para origens explicitamente configuradas, enquanto o token CSRF protege as operações de escrita contra requisições forjadas de outros sites. Para desenvolvimento, CORS permite `http://localhost:4200`, `SameSite=Lax` e `Secure=false`; configure `CORS_ALLOWED_ORIGINS` com origens explícitas e use `SESSION_COOKIE_SECURE=true` em produção. Se frontend e backend forem cross-site, definir `SESSION_COOKIE_SAME_SITE=none` junto com `SESSION_COOKIE_SECURE=true`. Os domínios finais ainda precisam ser considerados na configuração de produção.
+
+## Categorias — etapa 3
+
+- `GET /api/categorias` lista categorias publicamente para os filtros do catálogo.
+- `POST /api/admin/categorias` cria uma categoria; `PUT /api/admin/categorias/{id}` atualiza nome e descrição.
+- `DELETE /api/admin/categorias/{id}` exclui somente categorias sem produtos associados. Se houver vínculos, retorna `409 Conflict` e não altera produtos.
+
+As operações administrativas exigem a sessão autenticada e o token CSRF. A chave estrangeira `ON DELETE RESTRICT` continua sendo a proteção final de integridade no PostgreSQL.
